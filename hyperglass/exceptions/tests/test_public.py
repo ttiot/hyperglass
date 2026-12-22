@@ -8,6 +8,7 @@ import pytest
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.models.config.proxy import Proxy
 
 # Local
 from .. import public
@@ -142,3 +143,23 @@ def test_device_errors_strip_device_settings(error_class):
     assert "Device settings:" not in err.message
     assert "192.0.2.1" not in err.message
     assert "TCP connection to device failed." in err.message
+
+
+@pytest.mark.parametrize(
+    "error_class", (public.ScrapeError, public.AuthError, public.DeviceTimeout)
+)
+def test_device_error_does_not_return_the_proxy(error_class, tmp_path):
+    """The keywords are part of the API response: they hold no proxy settings."""
+    key = tmp_path / "jump-key"
+    key.write_text("not read by the model")
+    proxy = Proxy(
+        address="192.0.2.5",
+        platform="linux_ssh",
+        credential={"username": "jump-user", "key": key, "pasword": "misspelt-secret"},
+    )
+    device = SimpleNamespace(name="lab-router", proxy=proxy)
+    err = error_class(error=Exception("boom"), device=device)
+    assert sorted(err.keywords) == ["boom", "lab-router"]
+    response = repr(err.dict())
+    for value in ("192.0.2.5", "jump-user", str(key), "misspelt-secret"):
+        assert value not in response
