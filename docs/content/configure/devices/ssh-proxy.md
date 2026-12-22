@@ -34,3 +34,5 @@ devices:
 ```
 
 In the example above, the proxy credentials authenticate the Hyperglass server to the SSH proxy. The device credentials then authenticate the proxy connection to the target device.
+
+To check that the proxy and the device are the machines you expect before Hyperglass logs in, see [SSH Host Keys](../config/ssh-host-keys.md).

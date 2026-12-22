@@ -1292,7 +1292,7 @@ class SSHTunnelForwarder:
 
     def _legacy_algorithms_hint(self) -> str:
         """Explain a proxy that rejected every SSH algorithm offered (#418)."""
-        if self.transport_class is not paramiko.Transport:
+        if "ssh-rsa" in self.transport_class._preferred_keys:
             return (
                 "The SSH proxy rejected the SSH algorithms Hyperglass offers, "
                 "although 'ssh_legacy_algorithms' is on (#418)."

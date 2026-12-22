@@ -176,6 +176,21 @@ members:
 max_device_sessions: null
 
 # ---------------------------------------------------------------------------
+# SSH host keys
+# ---------------------------------------------------------------------------
+
+ssh_host_keys:
+  # How to check devices and SSH proxies before sending them a login.
+  #   ignore: accept any key.
+  #   accept_new: record the key of a new host, refuse a different one later.
+  #   strict: refuse every host missing from the file.
+  # Default: ignore
+  mode: ignore
+  # OpenSSH known hosts file. A relative path starts from the application
+  # directory. Default: known_hosts
+  file: known_hosts
+
+# ---------------------------------------------------------------------------
 # Share snapshots (POST/GET/DELETE /api/share)
 # ---------------------------------------------------------------------------
 

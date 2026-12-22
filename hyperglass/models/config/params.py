@@ -33,6 +33,7 @@ from .members import Portal, Members
 from .metrics import Metrics
 from .messages import Messages
 from .structured import Structured
+from .ssh_host_keys import SshHostKeys
 
 Localhost = t.Literal["localhost"]
 
@@ -111,6 +112,7 @@ class Params(ParamsPublic, HyperglassModel):
     # Most sessions open on one device at once, across all workers. Unset is no limit.
     max_device_sessions: t.Optional[PositiveInt] = None
     share: Share = Field(default_factory=Share)
+    ssh_host_keys: SshHostKeys = Field(default_factory=SshHostKeys)
     docs: Docs = Field(default_factory=Docs)
     logging: Logging = Field(default_factory=Logging)
     metrics: Metrics = Field(default_factory=Metrics)

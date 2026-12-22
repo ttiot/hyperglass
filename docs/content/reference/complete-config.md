@@ -113,6 +113,23 @@ max_device_sessions: 3
 
 ---
 
+## SSH Host Keys
+
+How Hyperglass checks the identity of devices and SSH proxies before it logs in. See [SSH Host Keys](../configure/config/ssh-host-keys.md).
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `ssh_host_keys.mode` | String | `ignore` | `ignore`, `accept_new` or `strict`. |
+| `ssh_host_keys.file` | String | `known_hosts` in the application directory | OpenSSH known hosts file. A relative path starts from the application directory. |
+
+#### Example: SSH Host Keys
+```yaml title="config.yaml"
+ssh_host_keys:
+  mode: strict
+```
+
+---
+
 ## Share Snapshots
 
 Lets visitors copy a cached query result into a snapshot that anyone with its link can read until it expires. Off by default. See [Share Snapshots](../configure/config/share.md).

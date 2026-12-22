@@ -13,7 +13,11 @@ from hyperglass.exceptions.public import AuthError, DeviceTimeout, DeviceCommand
 from hyperglass.execution.drivers import ssh_netmiko
 from hyperglass.execution.drivers._common import Connection, command_error
 
-PARAMS = SimpleNamespace(request_timeout=90, logging=SimpleNamespace(session_log=False))
+PARAMS = SimpleNamespace(
+    request_timeout=90,
+    logging=SimpleNamespace(session_log=False),
+    ssh_host_keys=SimpleNamespace(mode="ignore"),
+)
 
 
 @pytest.mark.asyncio
@@ -133,7 +137,9 @@ async def test_session_log_and_skipped_paging(monkeypatch, tmp_path):
     session.send_command.return_value = "route"
     handler = Mock(return_value=session)
     params = SimpleNamespace(
-        request_timeout=90, logging=SimpleNamespace(session_log=True, directory=tmp_path)
+        request_timeout=90,
+        logging=SimpleNamespace(session_log=True, directory=tmp_path),
+        ssh_host_keys=SimpleNamespace(mode="ignore"),
     )
     monkeypatch.setattr(ssh_netmiko, "ConnectHandler", handler)
     monkeypatch.setattr(ssh_netmiko, "use_state", lambda _: params)

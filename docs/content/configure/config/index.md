@@ -52,6 +52,7 @@ site_title: Hyperglass
 | `logging`    | [Logging Docs](logging.md)                      | Customize file logging, syslog, webhooks, etc.                   |
 | `metrics`    | [Monitoring Docs](../../install/monitoring.md)                | Expose Prometheus metrics.                                       |
 | `messages`   | [Messages Docs](messages.md)                    | Customize messages shown to users.                               |
+| `ssh_host_keys` | [SSH Host Keys Docs](ssh-host-keys.md) | Check the identity of devices and SSH proxies before logging in. |
 | `structured` | [Structured Output Docs](structured-output.md) | Customise how Hyperglass handles structured output from devices. |
 | `web`        | [Web UI Docs](web-ui.md)                        | Customise the look and feel of Hyperglass's web UI.              |
 

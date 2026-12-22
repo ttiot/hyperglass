@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `hyperglass config check` validates the configuration files without starting Hyperglass, connecting to Redis or changing anything. It reports the errors of every file, device and directive in one run, and returns exit code `1` when there is one. `--strict` also fails on warnings.
 - Hyperglass logs a warning for a name in `plugins` of the config file that matches no file in the `plugins` directory. It was ignored without a message.
 - `max_device_sessions` limits how many sessions Hyperglass opens on one device at once, across all workers, and `max_sessions` sets the limit of one device. A query that finds no free session waits up to half of `request_timeout`, then gets HTTP 503 with `messages.device_busy`. Device entries with the same address and port share the limit. There is no limit by default.
+- `ssh_host_keys` checks the SSH host keys of devices and SSH proxies against a known hosts file before Hyperglass sends a login. `accept_new` records the key of a new host and refuses a different one later, and `strict` refuses hosts missing from the file. The default, `ignore`, accepts any key as before.
 
 ### Changed
 
