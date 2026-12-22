@@ -65,7 +65,7 @@ const MultiValueRemove = (props: MultiValueRemoveProps<OptionWithDescription, tr
   );
 };
 
-const inputStyle = {
+export const inputStyle = {
   bg: 'white',
   color: 'gray.400',
   borderRadius: 'md',

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
 - A device or SSH proxy credential can read its password from a file with `credential.password_file`, instead of `password` in `devices.yaml`. Hyperglass reads the file at each connection, so a rotated password applies without a restart, and stores only the path in its Redis state. With `key`, the file holds the key's passphrase. ([#851](https://github.com/hyperglass-community/hyperglass/issues/851))
+- A directive variable can take a value the user types, instead of one from a fixed list: `type: int` with `min` and `max` for a whole number in a range, or `pattern` for one word that matches a regular expression. The UI shows a text field for it. The value is one argument of the command: it cannot contain whitespace or control characters, and a pattern value cannot start with `-`. `GET /api/devices` and the UI configuration report each variable's `type`, `min` and `max`. ([#852](https://github.com/hyperglass-community/hyperglass/issues/852))
 
 ### Changed
 

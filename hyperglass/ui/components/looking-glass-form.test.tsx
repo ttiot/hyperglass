@@ -1126,6 +1126,80 @@ describe('LookingGlassForm prefill', () => {
     expect(useFormState.getState().form.queryVariables).toEqual({ vrf: 'customer' });
   });
 
+  /** A configuration whose BGP Route takes a typed port, from 1 to 65535. */
+  function portConfig(): Config {
+    return oneDeviceConfig(dev => ({
+      ...dev,
+      directives: [
+        dev.directives[3],
+        {
+          ...dev.directives[0],
+          variables: [
+            {
+              id: 'port',
+              name: 'Port',
+              required: true,
+              type: 'int',
+              min: 1,
+              max: 65535,
+              options: [],
+            },
+          ],
+        } as unknown as Directive,
+      ],
+    }));
+  }
+
+  function portInput(): HTMLInputElement {
+    const input = document.querySelector<HTMLInputElement>('input[name="queryVariables.port"]');
+    if (input === null) {
+      throw new Error('The port field is not shown');
+    }
+    return input;
+  }
+
+  const portLink = { location: 'router_one', type: 'BGP Route', target: '192.0.2.0/24' };
+
+  it('shows and submits a typed variable from the link', async () => {
+    renderPrefilled({ ...portLink, 'var.port': '443' }, portConfig());
+
+    await waitFor(() => expect(portInput()).toHaveValue('443'));
+    expect(portInput()).toHaveAttribute('placeholder', '1 – 65535');
+    expect(screen.getByLabelText('Port')).toBe(portInput());
+    await userEvent.click(screen.getByRole('button', { name: 'Submit Query' }));
+
+    await waitFor(() => expect(useFormState.getState().status).toBe('results'));
+    expect(useFormState.getState().form.queryVariables).toEqual({ port: '443' });
+  });
+
+  it('leaves out a typed variable from the link that is out of range', async () => {
+    renderPrefilled({ ...portLink, 'var.port': '70000' }, portConfig());
+
+    expect(await targetInput()).toHaveValue('192.0.2.0/24');
+    expect(portInput()).toHaveValue('');
+    expect(useFormState.getState().form.queryVariables).toEqual({});
+  });
+
+  it('submits a typed variable only when it is in range', async () => {
+    renderPrefilled(portLink, portConfig());
+    await targetInput();
+
+    await userEvent.type(portInput(), '70000');
+    expect(useFormState.getState().form.queryVariables).toEqual({ port: '70000' });
+    await userEvent.click(screen.getByRole('button', { name: 'Submit Query' }));
+    expect(
+      await screen.findByText(messages.invalidInput.replace('{target}', '70000')),
+    ).toBeInTheDocument();
+    expect(useFormState.getState().status).toBe('form');
+
+    await userEvent.clear(portInput());
+    expect(useFormState.getState().form.queryVariables).toEqual({});
+    await userEvent.type(portInput(), '443');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit Query' }));
+    await waitFor(() => expect(useFormState.getState().status).toBe('results'));
+    expect(useFormState.getState().form.queryVariables).toEqual({ port: '443' });
+  });
+
   it('submits a query type without a field from the link', async () => {
     const config = oneDeviceConfig(dev => ({
       ...dev,

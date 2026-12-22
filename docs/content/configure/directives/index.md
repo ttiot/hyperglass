@@ -22,7 +22,7 @@ Each directive has the following options:
 | `groups`             | List of Strings |               | List of names by which directives are grouped in the UI.                                                                                                                   |
 | `multiple`           | Boolean         | `false`       | Command supports receiving multiple values. For example, Cisco IOS's `show ip bgp community` accepts multiple communities as arguments. See [several targets](#several-targets). |
 | `multiple_separator` | String          | `" "`         | String by which multiple values are separated. For example, a list of values `[65001, 65002, 65003]` would be rendered as `65001 65002 65003` for when the command is run. |
-| `variables`          | Mapping         |               | Mapping/dict of [optional variables](#variables), each with a fixed list of allowed values.                                                                                |
+| `variables`          | Mapping         |               | Mapping/dict of [optional variables](#variables): a fixed list of values, a whole number in a range, or text that matches a pattern.                                                                                |
 | `retain`             | Boolean         | `true`        | Let browsers keep this directive's results in [query history](../config/web-ui.md#query-history), and visitors copy them into [share snapshots](../config/share.md). Set `false` to [keep them out](#keep-results-out-of-history). |
 
 ## Several targets
@@ -242,7 +242,13 @@ your-directive:
 
 ## Variables
 
-A directive can declare extra template variables next to `{target}`. Each variable appears in the UI as its own select field, and the user can pick only one of the configured values. Hyperglass rejects any other value before it builds the command.
+A directive can declare extra template variables next to `{target}`. Each variable appears in the UI as its own field. Hyperglass rejects a value the variable does not allow before it builds the command.
+
+A variable takes its values from exactly one of `items`, `type` or `pattern`:
+
+- `items`: a select field. The user picks one of the configured values.
+- `type: int`: a text field for a whole number from `min` to `max`.
+- `pattern`: a text field for one word that matches a regular expression.
 
 | Parameter  | Type          | Default Value | Description                                                                              |
 | :--------- | :------------ | :------------ | :--------------------------------------------------------------------------------------- |
@@ -250,6 +256,10 @@ A directive can declare extra template variables next to `{target}`. Each variab
 | `command`  | String        | `""`          | Text inserted before the selected value, for example `" group "`.                        |
 | `required` | Boolean       | `false`       | If `false`, the variable can stay empty, and its placeholder renders as an empty string. |
 | `items`    | List of Items |               | Allowed values, at least one. Each item has `name`, `value` and `description`. `value` defaults to `name`. |
+| `type`     | String        |               | `int`: the value is a whole number, written in ASCII digits without leading zeros.       |
+| `min`      | Integer       | `0`           | With `type: int`, the smallest number allowed. Set a negative `min` to allow negative numbers. |
+| `max`      | Integer       |               | With `type: int`, the largest number allowed. Without it, there is no upper limit.       |
+| `pattern`  | String        |               | A [Python regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) that the whole value must match. |
 
 Variable keys must be valid identifiers and cannot be `target` or `mask`. A variable placeholder needs no matching device `attrs` entry. On shell-backed platforms, Hyperglass expands the configured command prefix first, then substitutes and shell-quotes the selected value within its complete argument.
 
@@ -276,7 +286,40 @@ show-bgp-summary:
 
 With no selection, the command is `show bgp summary`. With both selected, the command is `show bgp summary instance inet group party_x`. The API accepts the selection as `queryVariables`, for example `{"queryVariables": {"group": "party_x"}}`.
 
-Set `required: true` to reject queries without a selection. Hyperglass rejects unknown variable keys and values outside `items`. Variable selections form part of the query cache key, so different selections do not share cached results.
+Set `required: true` to reject queries without a value. Hyperglass rejects unknown variable keys and values the variable does not allow. Variable selections form part of the query cache key, so different selections do not share cached results.
+
+### Typed values
+
+A number or a pattern lets the user type a value instead of picking one. This directive checks a TCP port, with the port as its own argument:
+
+```yaml title="directives.yaml" hl_lines="8 9 10 11 12 13 14 15"
+tcp-port:
+    name: TCP Port Check
+    rules:
+        - condition: 0.0.0.0/0
+          command: nc -w 3 -z -v {target}{port}
+    field:
+        description: IP address
+    variables:
+        port:
+            name: Port
+            command: " "
+            type: int
+            min: 1
+            max: 65535
+            required: true
+```
+
+With the target `192.0.2.1` and the port `443`, the command is `nc -w 3 -z -v 192.0.2.1 443`. The API accepts the value as a string: `{"queryVariables": {"port": "443"}}`.
+
+A value matched by a `pattern` is always one word, whatever the pattern allows:
+
+- It cannot contain whitespace or control characters, so it cannot add an argument or a second command. On platforms without a shell, Hyperglass inserts the value as it is, without quoting.
+- It cannot start with `-`, so the command does not read it as an option.
+- It is at most 255 characters long.
+
+The pattern is yours to keep narrow. Characters such as `|` or `?` have a meaning on some device command lines, so allow only the characters the value needs, for example `eth[0-9]{1,2}` for an interface name. Hyperglass does not send the pattern to the browser; it validates the value on the server.
+
 
 ## Keep results out of history
 

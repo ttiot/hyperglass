@@ -10,10 +10,17 @@ export type DirectiveOption = {
   description: string | null;
 };
 
+// How a variable's value is chosen: from `options`, as a whole number from `min` to
+// `max`, or as text that a pattern on the server validates. Without a type, a select.
+export type DirectiveVariableType = 'select' | 'int' | 'text';
+
 export type DirectiveVariable = {
   id: string;
   name: string;
   required: boolean;
+  type?: DirectiveVariableType;
+  min?: number | null;
+  max?: number | null;
   options: DirectiveOption[];
 };
 

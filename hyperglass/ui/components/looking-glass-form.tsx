@@ -29,7 +29,7 @@ import {
   withoutPrefill,
 } from '~/hooks';
 import { type Directive, isQueryField, isString } from '~/types';
-import { isFQDN } from '~/util';
+import { isFQDN, isFreeVariable, variableOffers } from '~/util';
 
 import type { FieldErrors } from 'react-hook-form';
 import type { FormData, OnChangeArgs } from '~/types';
@@ -115,9 +115,16 @@ export const LookingGlassForm = (): JSX.Element => {
       enforce(data.queryType).inside(queryTypes);
     });
     for (const variable of directive?.variables ?? []) {
+      const value = data.queryVariables?.[variable.id];
       if (variable.required) {
         test(variable.id, strF(messages.noInput, { field: variable.name }), () => {
-          enforce(data.queryVariables?.[variable.id]).isNotEmpty();
+          enforce(value).isNotEmpty();
+        });
+      }
+      // A typed value the server would refuse: a number out of range, or not one word.
+      if (isFreeVariable(variable) && value) {
+        test(variable.id, strF(messages.invalidInput, { target: value }), () => {
+          enforce(variableOffers(variable, value)).isTruthy();
         });
       }
     }

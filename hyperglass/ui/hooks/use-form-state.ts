@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { queryClient } from '~/context';
 import { isSelectDirective } from '~/types';
-import { all, dedupObjectArray, formatText, randomId, withDev } from '~/util';
+import { all, dedupObjectArray, formatText, randomId, variableOffers, withDev } from '~/util';
 
 import type { UseFormClearErrors, UseFormSetError } from 'react-hook-form';
 import type { MultiValue, SingleValue } from 'react-select';
@@ -253,7 +253,7 @@ function offeredVariables(
   const variables = directive.variables ?? [];
   return Object.fromEntries(
     Object.entries(values).filter(([id, value]) =>
-      variables.some(v => v.id === id && v.options.some(option => option.value === value)),
+      variables.some(v => v.id === id && variableOffers(v, value)),
     ),
   );
 }
@@ -548,7 +548,7 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
         continue;
       }
       const value = prefill.queryVariables[variable.id];
-      if (variable.options.some(o => o.value === value)) {
+      if (variableOffers(variable, value)) {
         variables[variable.id] = value;
       }
     }
