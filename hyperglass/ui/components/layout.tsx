@@ -6,7 +6,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { Debugger, Footer, Greeting, Header, ResetButton } from '~/components';
 import { useConfig } from '~/context';
 import { motionChakra } from '~/elements';
-import { useFormState, useHistoryView, useRememberLinks } from '~/hooks';
+import {
+  useFormState,
+  useHistoryView,
+  useMembersView,
+  isMembersSearch,
+  membersAddress,
+  useRememberLinks,
+} from '~/hooks';
 
 import type { FlexProps } from '@chakra-ui/react';
 
@@ -28,6 +35,7 @@ export const Layout = (props: FlexProps): JSX.Element => {
   const { developerMode } = useConfig();
   const { status, back } = useFormState(useShallow(({ status, back }) => ({ status, back })));
   const historyOpen = useHistoryView(s => s.openId !== null);
+  const membersOpen = useMembersView(s => s.isOpen);
   // Apply `share.remember_links` on every page, also one that shows no share links (a
   // shared result's): with `false`, what this browser stored is deleted when it loads.
   useRememberLinks();
@@ -48,8 +56,31 @@ export const Layout = (props: FlexProps): JSX.Element => {
     }
   }, [historyOpen]);
 
+  // The members page has an address of its own, so it can be bookmarked.
+  useEffect(() => {
+    const { pathname, search } = window.location;
+    if (membersOpen && !isMembersSearch(search)) {
+      const address = membersAddress(true, pathname);
+      // Next.js reads `url` and `as` when the visitor comes back to this entry.
+      window.history.pushState(
+        { ...window.history.state, url: address, as: address, ultraglass: 'members' },
+        '',
+        address,
+      );
+    }
+  }, [membersOpen]);
+
   useEffect(() => {
     function handlePopState() {
+      const membersView = useMembersView.getState();
+      if (isMembersSearch(window.location.search)) {
+        membersView.open();
+        return;
+      }
+      if (membersView.isOpen) {
+        membersView.close();
+        return;
+      }
       if (useFormState.getState().status === 'results') {
         back();
       } else if (useHistoryView.getState().openId !== null) {

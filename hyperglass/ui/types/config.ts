@@ -34,6 +34,10 @@ export type DirectiveSelect = Directive & { options: DirectiveOption[] };
 
 export type Device = Omit<Schema.UILocation, 'directives'> & { directives: Directive[] };
 
+export type Member = Schema.UIMember;
+export type MemberList = Schema.UIMemberList;
+export type MemberState = Member['state'];
+
 export type DeviceGroup = Omit<Schema.UIDevices, 'locations'> & { locations: Device[] };
 
 /** The UI parameters in `hyperglass.json`. */

@@ -2,8 +2,16 @@ import { AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { Else, If, Then } from 'react-if';
+import { useConfig, useMembersReady } from '~/context';
 import { Loading } from '~/elements';
-import { shareParam, useHistoryView, useShareView, useView } from '~/hooks';
+import {
+  isMembersSearch,
+  shareParam,
+  useHistoryView,
+  useMembersView,
+  useShareView,
+  useView,
+} from '~/hooks';
 
 import type { NextPage } from 'next';
 
@@ -41,10 +49,24 @@ const SharedResult = dynamic<Dict>(() => import('~/components/share').then(i => 
   loading: Loading,
 });
 
+// A portal's members.
+const MembersPage = dynamic<Dict>(() => import('~/components/members').then(i => i.MembersPage), {
+  loading: Loading,
+});
+
+const MembersButton = dynamic<Dict>(
+  () => import('~/components/members').then(i => i.MembersButton),
+  { ssr: false },
+);
+
 const Index: NextPage = () => {
   const view = useView();
   const historyOpen = useHistoryView(s => s.openId !== null);
   const shareOpen = useShareView(s => s.id !== null);
+
+  const { members } = useConfig();
+  const membersReady = useMembersReady();
+  const membersOpen = useMembersView(s => s.isOpen);
 
   // A share link (`/?share=<id>`) shows its result in place of the form. Read once the
   // page has mounted, so hydration renders what the prerendered page has; the form
@@ -53,8 +75,24 @@ const Index: NextPage = () => {
     const id = shareParam(window.location.search);
     if (id !== null) {
       useShareView.getState().open(id);
+    } else if (members.enable && isMembersSearch(window.location.search)) {
+      useMembersView.getState().open();
     }
-  }, []);
+  }, [members.enable]);
+
+  // The form checks a link's locations when it mounts: they must all be known by then.
+  const landing = membersReady ? (
+    <>
+      {members.enable && <MembersButton />}
+      <AnimatePresence>
+        <LookingGlassForm />
+      </AnimatePresence>
+      <RecentQueries />
+      <SavedShares />
+    </>
+  ) : (
+    <Loading />
+  );
 
   return (
     <If condition={shareOpen}>
@@ -71,13 +109,7 @@ const Index: NextPage = () => {
               <Then>
                 <HistoryResults />
               </Then>
-              <Else>
-                <AnimatePresence>
-                  <LookingGlassForm />
-                </AnimatePresence>
-                <RecentQueries />
-                <SavedShares />
-              </Else>
+              <Else>{members.enable && membersOpen ? <MembersPage /> : landing}</Else>
             </If>
           </Else>
         </If>

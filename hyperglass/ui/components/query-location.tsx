@@ -2,10 +2,10 @@ import { Box, Flex, Stack, Wrap, WrapItem, chakra, useFieldContext } from '@chak
 import { useId, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useShallow } from 'zustand/react/shallow';
-import { LocationCard, Select } from '~/components';
+import { LocationCard, LocationRow, Select } from '~/components';
 import { isMultiValue, isSingleValue } from '~/components/select';
 import { useConfig } from '~/context';
-import { useFormState } from '~/hooks';
+import { useColorValue, useFormState } from '~/hooks';
 
 import type { SelectOnChange } from '~/components/select';
 import type { DeviceGroup, FormData, OnChangeArgs, OptionGroup, SingleOption } from '~/types';
@@ -18,7 +18,7 @@ interface QueryLocationProps {
   label: string;
 }
 
-function buildOptions(devices: DeviceGroup[]): OptionGroup<LocationOption>[] {
+function buildOptions(devices: DeviceGroup[], unavailable: string): OptionGroup<LocationOption>[] {
   return devices
     .map(group => {
       const label = group.group;
@@ -29,6 +29,9 @@ function buildOptions(devices: DeviceGroup[]): OptionGroup<LocationOption>[] {
               label: loc.name,
               value: loc.id,
               group: loc.group,
+              ...(loc.member && !loc.member.available
+                ? { isDisabled: true, tags: [unavailable] }
+                : {}),
               data: {
                 avatar: loc.avatar,
                 description: loc.description,
@@ -43,12 +46,39 @@ function buildOptions(devices: DeviceGroup[]): OptionGroup<LocationOption>[] {
     );
 }
 
+/** The most panels on a line. */
+const MAX_PANELS = 6;
+
+/** With members, `auto` shows cards for up to this many locations. */
+const MAX_MEMBER_CARDS = 48;
+
+/**
+ * The groups to show as cards: the locations of a portal's member are one group, however
+ * many groups the member has. The name of the member's own group goes on the card.
+ */
+function cardGroups(devices: DeviceGroup[]): DeviceGroup[] {
+  const groups = new Map<string, DeviceGroup>();
+  for (const group of devices) {
+    for (const location of group.locations) {
+      const { member } = location;
+      const label = member ? member.name : (group.group ?? '');
+      const key = member ? `member:${member.id}` : `group:${label}`;
+      const own = member ? (group.group ?? '').slice(`${member.name} / `.length) : '';
+      const description = [own, location.description].filter(Boolean).join(' · ') || null;
+      const shown = groups.get(key) ?? { ...group, group: label, locations: [] };
+      shown.locations.push({ ...location, description });
+      groups.set(key, shown);
+    }
+  }
+  return [...groups.values()];
+}
+
 export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
   const { onChange, label } = props;
 
   const {
     devices,
-    web: { locationDisplayMode },
+    web: { locationDisplayMode, text },
   } = useConfig();
   const {
     formState: { errors },
@@ -56,8 +86,13 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
   const selections = useFormState(s => s.selections);
   const setSelection = useFormState(s => s.setSelection);
   const { form, filtered } = useFormState(useShallow(({ form, filtered }) => ({ form, filtered })));
-  const options = useMemo(() => buildOptions(devices), [devices]);
+  const options = useMemo(() => buildOptions(devices, text.memberUnavailable), [devices, text]);
+  const cardOptions = useMemo(
+    () => buildOptions(cardGroups(devices), text.memberUnavailable),
+    [devices, text],
+  );
   const groupId = useId();
+  const panelBg = useColorValue('white', 'blackSolid.600');
   // The form field around the cards: its visible label names their group, and its error
   // message describes it.
   const field = useFieldContext();
@@ -69,11 +104,15 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
     if (locationDisplayMode === 'gallery') {
       return 'cards';
     }
+    const locations = devices.flatMap(group => group.locations);
+    if (locations.some(location => location.member)) {
+      return locations.length <= MAX_MEMBER_CARDS ? 'cards' : 'select';
+    }
     const groups = options.length;
-    const maxOptionsPerGroup = Math.max(...options.map(opt => opt.options.length));
+    const maxOptionsPerGroup = Math.max(0, ...options.map(opt => opt.options.length));
     const showCards = groups < 5 && maxOptionsPerGroup < 9;
     return showCards ? 'cards' : 'select';
-  }, [options, locationDisplayMode]);
+  }, [options, devices, locationDisplayMode]);
 
   const noOverlap = useMemo(
     () => form.queryLocation.length > 1 && filtered.types.length === 0,
@@ -107,6 +146,26 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
     }
   }
 
+  /** Select or unselect all the locations of a group. */
+  function handleGroupChange(action: 'add' | 'remove', group: OptionGroup<LocationOption>) {
+    const ids = new Set(group.options.map(option => option.value));
+    // One update for the whole group. Unavailable locations can't be selected.
+    const added =
+      action === 'add'
+        ? group.options.filter(o => !o.isDisabled && !form.queryLocation.includes(o.value))
+        : [];
+    const addedIds = added.map(option => option.value);
+    const isKept = (id: string) => (action === 'add' ? !addedIds.includes(id) : !ids.has(id));
+    setSelection('queryLocation', [
+      ...selections.queryLocation.filter(option => isKept(option.value)),
+      ...added,
+    ]);
+    onChange({
+      field: 'queryLocation',
+      value: [...form.queryLocation.filter(isKept), ...addedIds],
+    });
+  }
+
   /**
    * Update form and state when select element values change.
    *
@@ -127,13 +186,54 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
     const cards = (group: OptionGroup<LocationOption>) =>
       group.options.map(opt => (
         <LocationCard
-          key={opt.label}
+          key={opt.value}
           option={opt}
           onChange={handleCardChange}
           hasError={noOverlap}
           isChecked={form.queryLocation.includes(opt.value)}
         />
       ));
+    const rows = (group: OptionGroup<LocationOption>) =>
+      group.options.map(opt => (
+        <LocationRow
+          key={opt.value}
+          option={opt}
+          onChange={handleCardChange}
+          hasError={noOverlap}
+          isChecked={form.queryLocation.includes(opt.value)}
+        />
+      ));
+    const heading = (group: OptionGroup<LocationOption>, id: string, isHeading = true) => {
+      if (group.options.length === 1) {
+        return (
+          <chakra.div id={id} px={3} py={2} fontSize="lg" fontWeight="bold">
+            {group.label}
+          </chakra.div>
+        );
+      }
+      const isSelected = (option: LocationOption) => form.queryLocation.includes(option.value);
+      const available = group.options.filter(option => !option.isDisabled);
+      const isAny = group.options.some(isSelected);
+      const isAll = isAny && available.every(isSelected);
+      return (
+        <LocationRow
+          isHeading={isHeading}
+          labelId={id}
+          option={{ value: id, label: group.label ?? '', isDisabled: available.length === 0 }}
+          isChecked={isAll}
+          isPartial={isAny && !isAll}
+          hasError={noOverlap}
+          onChange={action => handleGroupChange(action, group)}
+        />
+      );
+    };
+    const everything = {
+      label: text.allLocations,
+      options: cardOptions.flatMap(group => group.options),
+    };
+    // All the panels fit on one line, unless that makes them too narrow to read.
+    const columns = Math.min(cardOptions.length, MAX_PANELS);
+    const panelWidth = `max(11rem, calc((100% - ${columns - 1}rem) / ${columns}))`;
     // The cards are checkboxes: group them under the field's label (or `label` outside a
     // form field), invalid and described by the field's error message while it has one,
     // and each named location group under its heading.
@@ -145,7 +245,7 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
       'aria-invalid': isInvalid || undefined,
       'aria-describedby': isInvalid && field?.invalid ? field.ids.errorText : undefined,
     };
-    return options.length === 1 ? (
+    return cardOptions.length === 1 ? (
       <Box {...groupProps}>
         {/* A list, as Chakra UI v2's `Wrap` rendered it. */}
         <Wrap
@@ -156,7 +256,7 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
           gap={{ base: 4, lg: 8 }}
           justify={{ base: 'center', lg: 'center' }}
         >
-          {cards(options[0]).map(card => (
+          {cards(cardOptions[0]).map(card => (
             <WrapItem as="li" key={card.key}>
               {card}
             </WrapItem>
@@ -164,33 +264,36 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
         </Wrap>
       </Box>
     ) : (
-      <Box {...groupProps}>
-        {options.map((group, index) =>
-          group.label ? (
+      // A panel for each group, side by side and centered, also on an incomplete last row.
+      <Stack w="100%" gap={3} {...groupProps}>
+        <Box w="fit-content" mx="auto">
+          {heading(everything, `${groupId}-all`, false)}
+        </Box>
+        <Flex w="100%" wrap="wrap" justify="center" align="stretch" gap={4}>
+          {cardOptions.map((group, index) => (
             <Stack
               key={group.label}
-              align="center"
-              role="group"
-              aria-labelledby={`${groupId}-${index}`}
+              gap={1}
+              p={3}
+              w={{ base: '100%', sm: panelWidth }}
+              maxW={{ sm: '18rem' }}
+              bg={panelBg}
+              rounded="lg"
+              borderWidth="1px"
+              shadow="sm"
+              // Locations without a group: no heading, and no group without a name.
+              {...(group.label ? { role: 'group', 'aria-labelledby': `${groupId}-${index}` } : {})}
             >
-              <chakra.h3
-                id={`${groupId}-${index}`}
-                fontSize={{ base: 'sm', md: 'md' }}
-                alignSelf="flex-start"
-                opacity={0.5}
-              >
-                {group.label}
-              </chakra.h3>
-              {cards(group)}
+              {group.label && (
+                <chakra.h3 borderBottomWidth="1px" pb={1}>
+                  {heading(group, `${groupId}-${index}`)}
+                </chakra.h3>
+              )}
+              {rows(group)}
             </Stack>
-          ) : (
-            // Locations without a group: no heading, and no group without a name.
-            <Stack key="" align="center">
-              {cards(group)}
-            </Stack>
-          ),
-        )}
-      </Box>
+          ))}
+        </Flex>
+      </Stack>
     );
   }
   if (element === 'select') {

@@ -1,9 +1,11 @@
 import { ChakraProvider } from '@chakra-ui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
-import { createContext, useContext, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Toaster } from '~/elements/toaster';
 import { makeSystem } from '~/util';
+import { HyperglassContext } from './config';
+import { MembersProvider } from './members-provider';
 
 import type { Config } from '~/types';
 
@@ -17,8 +19,6 @@ interface ColorModeProviderProps {
   defaultColorMode: 'light' | 'dark' | null;
   children: React.ReactNode;
 }
-
-export const HyperglassContext = createContext<Config>({} as Config);
 
 export const queryClient = new QueryClient();
 
@@ -52,15 +52,12 @@ export const HyperglassProvider = (props: HyperglassProviderProps): JSX.Element 
     <HyperglassContext.Provider value={value}>
       <ChakraProvider value={system}>
         <ColorModeProvider defaultColorMode={value.web.theme.defaultColorMode}>
-          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          <QueryClientProvider client={queryClient}>
+            <MembersProvider>{children}</MembersProvider>
+          </QueryClientProvider>
           <Toaster />
         </ColorModeProvider>
       </ChakraProvider>
     </HyperglassContext.Provider>
   );
 };
-
-/**
- * Get the current configuration.
- */
-export const useConfig = (): Config => useContext(HyperglassContext);

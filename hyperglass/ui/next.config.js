@@ -54,6 +54,11 @@ if (process.env.NODE_ENV === 'development') {
     // result's Share button creates (`POST /api/share`) and deletes them.
     { source: '/api/share', destination: `${process.env.HYPERGLASS_URL}api/share` },
     { source: '/api/share/:id', destination: `${process.env.HYPERGLASS_URL}api/share/:id` },
+    // A portal's members, their logos and their results.
+    {
+      source: '/api/members/:path*',
+      destination: `${process.env.HYPERGLASS_URL}api/members/:path*`,
+    },
     { source: '/images/:image*', destination: `${process.env.HYPERGLASS_URL}images/:image*` },
   ];
 }

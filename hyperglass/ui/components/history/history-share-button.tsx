@@ -24,6 +24,7 @@ export function useHistoryShareable(): (entry: HistoryEntry, deviceId: string) =
         share.enable &&
         result !== undefined &&
         device !== null &&
+        !device.member &&
         directiveRetains(device, entry.query) === true &&
         result.data.enrichment !== 'pending'
       );

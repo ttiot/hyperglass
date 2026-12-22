@@ -54,6 +54,24 @@ describe('LocationCard', () => {
     expect(onChange).toHaveBeenCalledWith('remove', option);
   });
 
+  // The location of a portal's member that can't be queried now.
+  it('cannot be selected while unavailable, but can be unselected', async () => {
+    const onChange = vi.fn();
+    const down = { ...option, isDisabled: true, tags: ['Unavailable'] };
+    const { rerender } = renderWithProviders(
+      <LocationCard option={down} isChecked={false} onChange={onChange} hasError={false} />,
+    );
+    expect(card()).toHaveAttribute('aria-disabled', 'true');
+    expect(card()).toHaveAccessibleDescription('Unavailable · First router');
+    fireEvent.click(card());
+    fireEvent.keyDown(card(), { key: ' ' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(<LocationCard option={down} isChecked onChange={onChange} hasError={false} />);
+    fireEvent.click(card());
+    expect(onChange).toHaveBeenCalledWith('remove', down);
+  });
+
   // #573: the card was a `div` with only a click handler.
   it('is named by its location and described by its description', () => {
     renderWithProviders(

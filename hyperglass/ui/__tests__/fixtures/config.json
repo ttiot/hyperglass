@@ -91,6 +91,7 @@
           ],
           "group": "North America",
           "id": "router_one",
+          "member": null,
           "name": "Router One"
         },
         {
@@ -160,6 +161,7 @@
           ],
           "group": "North America",
           "id": "router_two",
+          "member": null,
           "name": "Router Two"
         }
       ]
@@ -257,12 +259,17 @@
           ],
           "group": "Europe",
           "id": "router_three",
+          "member": null,
           "name": "Router Three"
         }
       ]
     }
   ],
   "maxTargets": 10,
+  "members": {
+    "enable": false,
+    "keepalive": 30
+  },
   "messages": {
     "authenticationError": "Authentication error occurred.",
     "connectionError": "Error connecting to {device_name}: {error}",
@@ -272,6 +279,7 @@
     "invalidField": "{input} is an invalid {field}.",
     "invalidInput": "{target} is not valid.",
     "invalidQuery": "{target} is not a valid {query_type} target.",
+    "memberUnavailable": "{member} is not available right now.",
     "noInput": "{field} must be specified.",
     "noOutput": "The query completed, but no matching results were found.",
     "noResponse": "No response.",
@@ -439,6 +447,7 @@
       "image": null
     },
     "text": {
+      "allLocations": "All locations",
       "addTarget": "Add {field}",
       "asPathAsn": "AS{asn}",
       "asPathInternal": "Internal",
@@ -486,6 +495,20 @@
       "ipSelect": "Select an IP Address",
       "lastPage": "Last Page",
       "linkCopied": "Link copied",
+      "memberDegraded": "Unreachable",
+      "memberDown": "Down",
+      "memberMaintenance": "Maintenance",
+      "memberUnavailable": "Unavailable",
+      "memberUp": "Available",
+      "membersBack": "Back",
+      "membersEmpty": "No network is registered yet.",
+      "membersError": "The networks could not be loaded. Please try again later.",
+      "membersLastSeen": "Last seen",
+      "membersLocations": "Locations",
+      "membersOpen": "{title} ({available} of {total} available)",
+      "membersTitle": "Networks",
+      "membersVersion": "Version",
+      "membersVisit": "Open its looking glass",
       "nextPage": "Next Page",
       "noCommonQueryTypes": "{query_location_plural} {locations} have no {query_type_plural} in common.",
       "noCommunities": "No Communities",

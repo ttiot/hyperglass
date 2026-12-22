@@ -868,7 +868,11 @@ describe('LookingGlassForm location cards', () => {
         within(named)
           .getAllByRole('checkbox')
           .map(c => c.textContent),
-      ).toEqual(group.locations.map(l => expect.stringContaining(l.name)));
+      ).toEqual([
+        // The group's own checkbox, when it selects several locations.
+        ...(group.locations.length > 1 ? [group.group] : []),
+        ...group.locations.map(l => expect.stringContaining(l.name)),
+      ]);
     }
   });
 
@@ -934,9 +938,15 @@ describe('LookingGlassForm location cards', () => {
     const user = userEvent.setup();
     renderWithProviders(<LookingGlassForm />);
 
-    await user.tab();
-    const first = screen.getAllByRole('checkbox')[0];
-    expect(first).toHaveFocus();
+    // The checkboxes that select several locations come first.
+    const first = screen.getByRole('checkbox', { name: 'Router One' });
+    for (const checkbox of screen.getAllByRole('checkbox')) {
+      await user.tab();
+      expect(checkbox).toHaveFocus();
+      if (checkbox === first) {
+        break;
+      }
+    }
     await user.keyboard(' ');
 
     await waitFor(() => expect(first).toBeChecked());

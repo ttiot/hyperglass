@@ -431,6 +431,10 @@
           "description": "Deprecated: accepted but not displayed, and removed in 4.0. Displayed when a query target's value is invalid in relation to the corresponding query type. `{target}` and `{query_type}` may be used to display the invalid target and corresponding query type.",
           "type": "string"
         },
+        "memberUnavailable": {
+          "description": "Returned with HTTP 503 by a [portal](/configuration/config/portal) when the member a query is for is down, in maintenance or doesn't answer. `{member}` is its name.",
+          "type": "string"
+        },
         "noInput": {
           "description": "Displayed when no a required field is not specified. `{field}` may be used to display the `display_name` of the field that was omitted.",
           "type": "string"
@@ -520,7 +524,8 @@
         "shareUnavailable",
         "shareNotFound",
         "shareInvalidExpiry",
-        "shareUnsupported"
+        "shareUnsupported",
+        "memberUnavailable"
       ],
       "title": "Messages",
       "type": "object"
@@ -667,6 +672,9 @@
         "addTarget": {
           "type": "string"
         },
+        "allLocations": {
+          "type": "string"
+        },
         "asPathAsn": {
           "type": "string"
         },
@@ -803,6 +811,48 @@
           "type": "string"
         },
         "linkCopied": {
+          "type": "string"
+        },
+        "memberDegraded": {
+          "type": "string"
+        },
+        "memberDown": {
+          "type": "string"
+        },
+        "memberMaintenance": {
+          "type": "string"
+        },
+        "memberUnavailable": {
+          "type": "string"
+        },
+        "memberUp": {
+          "type": "string"
+        },
+        "membersBack": {
+          "type": "string"
+        },
+        "membersEmpty": {
+          "type": "string"
+        },
+        "membersError": {
+          "type": "string"
+        },
+        "membersLastSeen": {
+          "type": "string"
+        },
+        "membersLocations": {
+          "type": "string"
+        },
+        "membersOpen": {
+          "type": "string"
+        },
+        "membersTitle": {
+          "type": "string"
+        },
+        "membersVersion": {
+          "type": "string"
+        },
+        "membersVisit": {
           "type": "string"
         },
         "nextPage": {
@@ -1078,6 +1128,7 @@
         "subtitle",
         "queryLocation",
         "queryType",
+        "allLocations",
         "queryTarget",
         "targetNumber",
         "addTarget",
@@ -1174,6 +1225,20 @@
         "historyNewTarget",
         "historyLocationUnavailable",
         "historyVariableUnavailable",
+        "membersTitle",
+        "membersOpen",
+        "membersBack",
+        "membersVisit",
+        "membersEmpty",
+        "membersError",
+        "membersLocations",
+        "membersVersion",
+        "membersLastSeen",
+        "memberUp",
+        "memberMaintenance",
+        "memberDegraded",
+        "memberDown",
+        "memberUnavailable",
         "shareTitle",
         "shareLoading",
         "shareError",
@@ -1891,6 +1956,16 @@
         "id": {
           "type": "string"
         },
+        "member": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UILocationMember"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "name": {
           "type": "string"
         }
@@ -1901,9 +1976,152 @@
         "group",
         "avatar",
         "description",
-        "directives"
+        "directives",
+        "member"
       ],
       "title": "UILocation",
+      "type": "object"
+    },
+    "UILocationMember": {
+      "additionalProperties": false,
+      "description": "UI: the portal member a location belongs to.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "available"
+      ],
+      "title": "UILocationMember",
+      "type": "object"
+    },
+    "UIMember": {
+      "additionalProperties": false,
+      "description": "UI: a member of the portal.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/UIDevices"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastSeen": {
+          "type": "integer"
+        },
+        "locations": {
+          "type": "integer"
+        },
+        "logos": {
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maintenance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "primaryAsn": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "up",
+            "maintenance",
+            "degraded",
+            "down"
+          ],
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "organization",
+        "primaryAsn",
+        "url",
+        "version",
+        "state",
+        "maintenance",
+        "lastSeen",
+        "locations",
+        "logos",
+        "devices"
+      ],
+      "title": "UIMember",
+      "type": "object"
+    },
+    "UIMemberList": {
+      "additionalProperties": false,
+      "description": "UI: response of `/api/members`.",
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/$defs/UIMember"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "members"
+      ],
+      "title": "UIMemberList",
+      "type": "object"
+    },
+    "UIMembers": {
+      "additionalProperties": false,
+      "description": "UI: whether this instance is a portal, and how often to read its members.",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        },
+        "keepalive": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enable",
+        "keepalive"
+      ],
+      "title": "UIMembers",
       "type": "object"
     },
     "UIParameters": {
@@ -1933,6 +2151,9 @@
           "maximum": 100,
           "minimum": 1,
           "type": "integer"
+        },
+        "members": {
+          "$ref": "#/$defs/UIMembers"
         },
         "messages": {
           "$ref": "#/$defs/Messages"
@@ -2011,6 +2232,7 @@
         "maxTargets",
         "cache",
         "share",
+        "members",
         "web",
         "messages",
         "version",
@@ -2170,6 +2392,9 @@
   "anyOf": [
     {
       "$ref": "#/$defs/UIParameters"
+    },
+    {
+      "$ref": "#/$defs/UIMemberList"
     },
     {
       "$ref": "#/$defs/QueryResponse"

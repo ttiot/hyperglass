@@ -13,6 +13,7 @@
       "!**/custom.*\\[js, html\\]",
       "!**/hyperglass.json",
       "!**/types/schema.json",
+      "!**/types/generated.ts",
       "!**/pnpm-workspace.yaml",
       "!**/__tests__/fixtures"
     ]

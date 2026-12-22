@@ -13,6 +13,7 @@ export * from './greeting';
 export * from './header';
 export * from './layout';
 export * from './location-card';
+export * from './location-row';
 export * from './looking-glass-form';
 export * from './meta';
 export * from './output';

@@ -35,8 +35,13 @@ const LocationCardWrapper = motionChakra('div', {
 export const LocationCard = (props: LocationCardProps): JSX.Element => {
   const { option, onChange, isChecked, hasError } = props;
   const { label } = option;
+  // A selected location that became unavailable can still be unselected.
+  const isDisabled = option.isDisabled === true && !isChecked;
 
   function handleChange(value: LocationOption) {
+    if (isDisabled) {
+      return;
+    }
     onChange(isChecked ? 'remove' : 'add', value);
   }
 
@@ -54,7 +59,10 @@ export const LocationCard = (props: LocationCardProps): JSX.Element => {
   const id = useId();
   const labelId = `${id}-label`;
   const descriptionId = `${id}-description`;
-  const description = (option.data?.description as string | undefined) ?? null;
+  const description =
+    [...(option.isDisabled ? (option.tags ?? []) : []), option.data?.description]
+      .filter(Boolean)
+      .join(' · ') || null;
 
   const bg = useColorValue('white', 'blackSolid.600');
   const imageBorder = useColorValue('gray.600', 'whiteAlpha.800');
@@ -79,11 +87,14 @@ export const LocationCard = (props: LocationCardProps): JSX.Element => {
     <LocationCardWrapper
       bg={bg}
       key={label}
-      whileHover={{ scale: 1.05 }}
+      whileHover={isDisabled ? undefined : { scale: 1.05 }}
+      opacity={option.isDisabled ? 0.5 : undefined}
+      cursor={isDisabled ? 'not-allowed' : undefined}
       borderColor={borderColor}
       role="checkbox"
       tabIndex={0}
       aria-checked={isChecked}
+      aria-disabled={isDisabled || undefined}
       aria-labelledby={labelId}
       aria-describedby={description ? descriptionId : undefined}
       onKeyDown={handleKeyDown}
@@ -97,6 +108,8 @@ export const LocationCard = (props: LocationCardProps): JSX.Element => {
           {/* Not a heading: a checkbox's content is presentational, so it would be lost. */}
           <chakra.div
             id={labelId}
+            minW={0}
+            overflowWrap="anywhere"
             color={fg}
             fontWeight="bold"
             mt={{ base: 2, md: 0 }}
@@ -107,6 +120,8 @@ export const LocationCard = (props: LocationCardProps): JSX.Element => {
           <Avatar.Root
             color={fg}
             boxSize={12}
+            flexShrink={0}
+            ml={2}
             rounded="full"
             borderWidth={1}
             bg="whiteAlpha.300"
