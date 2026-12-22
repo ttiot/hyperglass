@@ -37,9 +37,7 @@ class ScrapeError(
         if not error_str or error_str.isspace():
             error_str = "Connection error occurred"
 
-        super().__init__(
-            error=error_str, device=device.name, device_name=device.name, proxy=device.proxy
-        )
+        super().__init__(error=error_str, device=device.name, device_name=device.name)
 
 
 class AuthError(PublicHyperglassError, template="authentication_error", level="danger"):
@@ -53,9 +51,7 @@ class AuthError(PublicHyperglassError, template="authentication_error", level="d
         if not error_str or error_str.isspace():
             error_str = "Authentication failed"
 
-        super().__init__(
-            error=error_str, device=device.name, device_name=device.name, proxy=device.proxy
-        )
+        super().__init__(error=error_str, device=device.name, device_name=device.name)
 
 
 class RestError(PublicHyperglassError, template="connection_error", level="danger"):
@@ -83,9 +79,7 @@ class DeviceTimeout(PublicHyperglassError, template="request_timeout", level="da
         if not error_str or error_str.isspace():
             error_str = "Connection timed out"
 
-        super().__init__(
-            error=error_str, device=device.name, device_name=device.name, proxy=device.proxy
-        )
+        super().__init__(error=error_str, device=device.name, device_name=device.name)
 
 
 class NotFound(PublicHyperglassError, template="not_found"):
