@@ -31,6 +31,8 @@ With `multiple: true`, a visitor can submit several targets in one query. A text
 
 Each target is validated on its own against the [rules](#rules), with the same checks as a single target, and every target must match the same rule, because one command runs for all of them. A query whose targets match different rules, such as an IPv4 and an IPv6 address under separate IPv4 and IPv6 rules, is refused; submit them as separate queries. The results, the cache and query history use the full list of targets.
 
+Without `multiple: true`, a query takes one target, and a longer list is refused. A target can have at most 1024 characters.
+
 When several locations are selected, a query type takes several targets only if its directive has `multiple: true` on every selected location. Otherwise the form takes one target, and keeps only the first when a location is added.
 
 A query can include at most [`max_targets`](../config/index.md#top-level-parameters) targets (default 10). The form stops offering another input, another selected option, or another target from a link at that number, and the backend refuses a longer list with `messages.too_many_targets`.
