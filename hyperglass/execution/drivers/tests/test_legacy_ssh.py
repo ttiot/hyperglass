@@ -231,7 +231,6 @@ def test_proxy_setting_sets_tunnel_transport(monkeypatch, tmp_path, legacy):
     monkeypatch.setattr(ssh, "open_tunnel", open_tunnel)
     monkeypatch.setattr(ssh, "use_state", lambda _: PARAMS)
     proxy = SimpleNamespace(
-        name="jump",
         _target="192.0.2.1",
         port=22,
         credential=SimpleNamespace(username="lg", _method="unencrypted_key", key=path),

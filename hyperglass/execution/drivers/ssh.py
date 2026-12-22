@@ -61,7 +61,8 @@ class SSHConnection(Connection):
                 return tunnel
 
             except BaseSSHTunnelForwarderError as scrape_proxy_error:
-                log.bind(device=self.device.name, proxy=proxy.name).error(
+                # A proxy has no name: its address identifies it.
+                log.bind(device=self.device.name, proxy=proxy._target).error(
                     "Failed to connect to device via proxy"
                 )
                 raise ScrapeError(
