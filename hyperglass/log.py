@@ -1,8 +1,10 @@
 """Logging instance setup & configuration."""
 
 # Standard Library
+import os
 import re
 import sys
+import fcntl
 import typing as t
 import logging
 from datetime import datetime
@@ -27,7 +29,7 @@ if t.TYPE_CHECKING:
 
     # Project
     from hyperglass.models.fields import LogFormat
-    from hyperglass.models.config.logging import Syslog
+    from hyperglass.models.config.logging import Syslog, Logging
 
 _FMT_DEBUG = (
     "<lvl><b>[{level}]</b> {time:YYYYMMDD} {time:HH:mm:ss} <lw>|</lw>"
@@ -189,12 +191,96 @@ def init_logger(level: t.Union[int, str] = logging.INFO):
     return _loguru_logger
 
 
+class SharedFileSink:
+    """Append to a log file that several worker processes share, and rotate it by size.
+
+    loguru's own file sink keeps the file open in each process, so after one process rotates
+    it, the others keep writing to the rotated file and rotate again. This one opens the file
+    for each message, under a lock on the log directory that every process takes.
+    """
+
+    def __init__(self, path: "Path", max_size: int) -> None:
+        """Set the log file and the size at which it rotates."""
+        self.path = path
+        self.max_size = max_size
+
+    def write(self, message: str) -> None:
+        """Append one formatted message, and rotate the file first if it would be too large."""
+        data = message.encode("utf-8", errors="replace")
+        lock = os.open(self.path.parent, os.O_RDONLY)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            size = self.path.stat().st_size if self.path.exists() else 0
+            if size > 0 and size + len(data) > self.max_size:
+                self.path.rename(self._rotated_path())
+            with self.path.open("ab") as log_file:
+                log_file.write(data)
+        finally:
+            # Also releases the lock.
+            os.close(lock)
+
+    def _rotated_path(self) -> "Path":
+        """Name a rotated file as loguru does, `hyperglass.<time>.log`."""
+        now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+        return self.path.with_name(f"{self.path.stem}.{now}{self.path.suffix}")
+
+
+# Whether this process writes to the configured log file and syslog target. Worker processes
+# are spawned, so they start without the parent's sinks.
+_configured = False
+# Whether `configure_worker_logging` set up this process.
+_worker = False
+
+
+def configure_logging(
+    logging_params: "Logging", *, level: t.Union[str, int], header: bool = True
+) -> None:
+    """Add the log file and syslog sinks of the `logging` configuration to this process."""
+    global _configured
+    enable_file_logging(
+        directory=logging_params.directory,
+        max_size=logging_params.max_size,
+        log_format=logging_params.format,
+        level=level,
+        header=header,
+    )
+    configure_syslog(logging_params.syslog)
+    _configured = True
+
+
+def configure_worker_logging(logging_params: "Logging", *, level: t.Union[str, int]) -> bool:
+    """Set up logging in a worker process, as `hyperglass.main` does in the parent.
+
+    Does nothing in the parent process, which runs the application itself with one worker.
+    """
+    global _worker
+    if _configured:
+        return False
+    logging.basicConfig(handlers=[LibInterceptHandler()], level=0, force=True)
+    init_logger(level)
+    configure_logging(logging_params, level=level, header=False)
+    _worker = True
+    return True
+
+
+def stop_worker_logging() -> None:
+    """Write what a worker still has queued, and release its queues.
+
+    uvicorn ends a worker with the signal it received, which skips Python's exit handlers.
+    """
+    global _configured, _worker
+    if _worker:
+        _loguru_logger.remove()
+        _configured = _worker = False
+
+
 def enable_file_logging(
     *,
     directory: "Path",
     log_format: "LogFormat",
     max_size: "ByteSize",
     level: t.Union[str, int],
+    header: bool = True,
 ) -> None:
     """Set up file-based logging from configuration parameters."""
 
@@ -207,7 +293,7 @@ def enable_file_logging(
 
     log_file = directory / log_file_name
 
-    if log_format == "text":
+    if header and log_format == "text":
         now_str = datetime.utcnow().strftime("%B %d, %Y beginning at %H:%M:%S UTC")
         header_lines = (
             f"# {line}"
@@ -217,20 +303,18 @@ def enable_file_logging(
                 f"Log Level: {'INFO' if level == logging.INFO else 'DEBUG'}",
             )
         )
-        header = "\n" + "\n".join(header_lines) + "\n"
+        header_text = "\n" + "\n".join(header_lines) + "\n"
 
         with log_file.open("a+") as lf:
-            lf.write(header)
+            lf.write(header_text)
 
     _loguru_logger.add(
         enqueue=True,
-        sink=log_file,
+        sink=SharedFileSink(log_file, int(max_size)),
         format=_FMT_FILE,
         serialize=structured,
         level=level,
-        encoding="utf8",
         colorize=False,
-        rotation=max_size.human_readable(),
     )
     _loguru_logger.bind(path=log_file).debug("Logging to file")
 
