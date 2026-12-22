@@ -46,7 +46,7 @@ describe('MembersProvider', () => {
   it("adds the members' locations once they are known", async () => {
     vi.stubGlobal(
       'fetch',
-      membersFetch(() => ({ members: [makeMember('rmp'), makeMember('crs')] })),
+      membersFetch(() => ({ members: [makeMember('rmp'), makeMember('crs')], events: [] })),
     );
     renderProbe();
     expect(screen.getByRole('status')).toHaveTextContent('waiting');
@@ -67,14 +67,14 @@ describe('MembersProvider', () => {
 
   it('shows a member that joins later', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    let list: MemberList = { members: [] };
+    let list: MemberList = { members: [], events: [] };
     vi.stubGlobal(
       'fetch',
       membersFetch(() => list),
     );
     renderProbe();
     await waitFor(() => expect(screen.getByRole('status')).not.toHaveTextContent('waiting'));
-    list = { members: [makeMember('rmp')] };
+    list = { members: [makeMember('rmp')], events: [] };
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('rmp:paris'));
   });
@@ -103,7 +103,7 @@ describe('a query to a member', () => {
     vi.stubGlobal(
       'fetch',
       membersFetch(
-        () => ({ members: [makeMember('rmp'), makeMember('crs')] }),
+        () => ({ members: [makeMember('rmp'), makeMember('crs')], events: [] }),
         (url, init) => {
           requests.push([url, init?.body ? JSON.parse(String(init.body)) : null]);
           return url.endsWith('/enrichment')

@@ -1,10 +1,21 @@
-import { Button, Field, Flex, Input } from '@chakra-ui/react';
+import { Button, Field, Flex, Input, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 import { useConfig, useMembers } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useHistoryView } from '~/hooks';
+import { useHistoryView, useStrf } from '~/hooks';
+import { declaredBy } from './suggestion';
 
-import type { Device, DeviceGroup, MemberList } from '~/types';
+import type { Device, DeviceGroup, Member, MemberList } from '~/types';
+
+/** The locations of a member that can run a query type now. */
+export function memberLocations(member: Member, queryType: string): Device[] {
+  if (member.state !== 'up') {
+    return [];
+  }
+  return (member.devices as DeviceGroup[])
+    .flatMap(group => group.locations)
+    .filter(location => location.directives.some(d => d.name === queryType));
+}
 
 /**
  * The location to ask in each member that can be queried: the one the member chose, or its
@@ -12,12 +23,7 @@ import type { Device, DeviceGroup, MemberList } from '~/types';
  */
 export function referenceLocations(list: MemberList | undefined, queryType: string): Device[] {
   return (list?.members ?? []).flatMap(member => {
-    if (member.state !== 'up') {
-      return [];
-    }
-    const locations = (member.devices as DeviceGroup[])
-      .flatMap(group => group.locations)
-      .filter(location => location.directives.some(d => d.name === queryType));
+    const locations = memberLocations(member, queryType);
     const chosen = locations.find(location => location.id === member.reference) ?? locations[0];
     return chosen === undefined ? [] : [chosen];
   });
@@ -30,6 +36,7 @@ export const MemberLookup = (): JSX.Element | null => {
     web: { text },
   } = useConfig();
   const { data } = useMembers();
+  const strF = useStrf();
   const [target, setTarget] = useState('');
   const locations = lookup === null ? [] : referenceLocations(data, lookup);
 
@@ -37,8 +44,12 @@ export const MemberLookup = (): JSX.Element | null => {
     return null;
   }
 
-  function submit(event: React.FormEvent): void {
-    event.preventDefault();
+  // Known from what the members declare: no device is queried.
+  const declared = declaredBy(data, target);
+  const owner = declared?.members.length === 1 ? declared.members[0] : null;
+  const owned = owner === null || lookup === null ? [] : memberLocations(owner, lookup);
+
+  function run(locations: Device[]): void {
     const value = target.trim();
     if (value !== '' && lookup !== null) {
       // Through the form, for its checks and the resolution of a hostname.
@@ -53,6 +64,11 @@ export const MemberLookup = (): JSX.Element | null => {
         locations.map(location => location.name),
       );
     }
+  }
+
+  function submit(event: React.FormEvent): void {
+    event.preventDefault();
+    run(locations);
   }
 
   return (
@@ -73,6 +89,21 @@ export const MemberLookup = (): JSX.Element | null => {
             <DynamicIcon icon={{ fi: 'FiSearch' }} boxSize="18px" aria-hidden="true" />
             {text.lookupRun}
           </Button>
+        </Flex>
+        <Flex role="status" align="center" gap={3} wrap="wrap" minH={8} fontSize="sm">
+          {declared && (
+            <Text>
+              {strF(text.suggestDeclared, {
+                prefix: declared.prefix,
+                member: declared.members.map(member => member.name).join(', '),
+              })}
+            </Text>
+          )}
+          {owner && owned.length > 0 && (
+            <Button size="xs" variant="outline" type="button" onClick={() => run(owned)}>
+              {strF(text.suggestRun, { member: owner.name })}
+            </Button>
+          )}
         </Flex>
       </Field.Root>
     </Flex>

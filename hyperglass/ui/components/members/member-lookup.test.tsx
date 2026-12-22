@@ -38,7 +38,7 @@ describe('referenceLocations', () => {
       withTwo('none', null, ['Ping', 'Ping']),
       makeMember('down', { state: 'down' }),
     ];
-    expect(referenceLocations({ members }, 'BGP Route').map(l => l.id)).toEqual([
+    expect(referenceLocations({ members, events: [] }, 'BGP Route').map(l => l.id)).toEqual([
       'chosen:1',
       'first:0',
       'unfit:1',
@@ -48,10 +48,10 @@ describe('referenceLocations', () => {
 });
 
 describe('MemberLookup', () => {
-  function renderLookup(lookup: string | null) {
+  function renderLookup(lookup: string | null, members = [makeMember('rmp'), makeMember('crs')]) {
     vi.stubGlobal(
       'fetch',
-      membersFetch(() => ({ members: [makeMember('rmp'), makeMember('crs')] })),
+      membersFetch(() => ({ members })),
     );
     return renderWithProviders(
       <MembersProvider>
@@ -80,6 +80,20 @@ describe('MemberLookup', () => {
         queryVariables: {},
       },
     });
+  });
+
+  it('names the member that declares the address, and can query only it', async () => {
+    renderLookup('BGP Route', [
+      makeMember('rmp', { prefixes: ['192.0.2.0/24'] }),
+      makeMember('crs'),
+    ]);
+    const input = await screen.findByLabelText('Which networks see this address?', {}, IMPORT_WAIT);
+    fireEvent.change(input, { target: { value: '192.0.2.1' } });
+    expect(screen.getByText('192.0.2.0/24 is declared by RMP')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Query RMP only' }));
+    expect(useHistoryView.getState().takeReuse()?.query.queryLocation).toEqual(['rmp:paris']);
+    fireEvent.change(input, { target: { value: '198.51.100.1' } });
+    expect(screen.queryByText(/is declared by/)).not.toBeInTheDocument();
   });
 
   it('is hidden without a query type', async () => {

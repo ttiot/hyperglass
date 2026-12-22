@@ -33,6 +33,8 @@ export function makeMember(id: string, overrides: Partial<Member> = {}): Member 
     lastSeen: 5,
     locations: 1,
     logos: [],
+    prefixes: [],
+    probe: null,
     devices: [
       {
         group: name,
@@ -55,12 +57,12 @@ export function makeMember(id: string, overrides: Partial<Member> = {}): Member 
 
 /** A `fetch` that answers `/api/members`, and other requests with `other`. */
 export function membersFetch(
-  list: () => MemberList,
+  list: () => Pick<MemberList, 'members'> & Partial<MemberList>,
   other: (url: string, init?: RequestInit) => unknown = () => ({}),
 ) {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
-    const body = url === '/api/members' ? list() : other(url, init);
+    const body = url === '/api/members' ? { events: [], ...list() } : other(url, init);
     return new Response(JSON.stringify(body), {
       headers: { 'content-type': 'application/json' },
     });

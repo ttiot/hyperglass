@@ -1,9 +1,9 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { makeMember } from '~/__tests__/members';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { makeMember, membersFetch } from '~/__tests__/members';
 import { makeConfig, makeQueryClient, renderWithProviders } from '~/__tests__/render';
 import { useFormState } from '~/hooks';
-import { Comparison, finding, usedRoute } from './comparison';
+import { Comparison, differences, finding, usedRoute } from './comparison';
 
 import type { DeviceGroup } from '~/types';
 
@@ -58,9 +58,24 @@ describe('finding', () => {
   });
 });
 
+describe('differences', () => {
+  it('names the fields that differ', () => {
+    const one = route('192.0.2.0/24');
+    expect(differences([one, one])).toEqual([]);
+    expect(differences([one, route('192.0.0.0/16', { source_as: 1, rpki_state: 0 })])).toEqual([
+      'prefix',
+      'source_as',
+      'rpki_state',
+    ]);
+    // The network that originates the route has no AS path to it.
+    expect(differences([one, route('192.0.2.0/24', { as_path: [], source_as: 0 })])).toEqual([]);
+  });
+});
+
 describe('Comparison', () => {
   const ids = ['rmp', 'crs', 'ocp'];
-  const devices = ids.flatMap(id => makeMember(id).devices as DeviceGroup[]);
+  const members = ids.map(id => makeMember(id));
+  const devices = members.flatMap(member => member.devices as DeviceGroup[]);
   const initial = useFormState.getState();
 
   function show(responses: QueryResponse[], enable = true) {
@@ -72,6 +87,11 @@ describe('Comparison', () => {
     };
     act(() => useFormState.setState({ form }));
     const queryClient = makeQueryClient();
+    queryClient.setQueryData(['/api/members'], { members, events: [] });
+    vi.stubGlobal(
+      'fetch',
+      membersFetch(() => ({ members })),
+    );
     responses.forEach((response, index) => {
       const query = { ...form, queryLocation: form.queryLocation[index] };
       queryClient.setQueryData(['/api/query', query], response);
@@ -83,6 +103,7 @@ describe('Comparison', () => {
   afterEach(() => {
     cleanup();
     act(() => useFormState.setState(initial, true));
+    vi.unstubAllGlobals();
   });
 
   it('shows a line for each location, also one still querying', () => {
@@ -93,6 +114,17 @@ describe('Comparison', () => {
     expect(line(/RMP Paris/).getAllByText('64501')).toHaveLength(2);
     expect(line(/CRS Paris/).getByText('Default route only')).toBeInTheDocument();
     expect(line(/OCP Paris/).getByText('Querying')).toBeInTheDocument();
+  });
+
+  it('suggests a network once all answered, and warns of differences', () => {
+    const far = table(route('192.0.2.0/24'));
+    show([far, table(route('192.0.2.0/25'))]);
+    expect(screen.queryByText(/Suggested network/)).not.toBeInTheDocument();
+    cleanup();
+    show([far, table(route('192.0.2.0/25')), table()]);
+    expect(screen.getByText('Suggested network: CRS')).toBeInTheDocument();
+    expect(screen.getByText('CRS has the most specific route, 192.0.2.0/25')).toBeInTheDocument();
+    expect(screen.getByText('These locations disagree on: Prefix')).toBeInTheDocument();
   });
 
   it('shows why a location has no result', () => {

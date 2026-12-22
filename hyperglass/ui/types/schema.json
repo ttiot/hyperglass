@@ -705,6 +705,9 @@
         "compareDefault": {
           "type": "string"
         },
+        "compareDiffers": {
+          "type": "string"
+        },
         "compareFailed": {
           "type": "string"
         },
@@ -757,6 +760,33 @@
           "type": "string"
         },
         "copyOutput": {
+          "type": "string"
+        },
+        "eventBack": {
+          "type": "string"
+        },
+        "eventDown": {
+          "type": "string"
+        },
+        "eventMaintenance": {
+          "type": "string"
+        },
+        "eventMaintenanceEnded": {
+          "type": "string"
+        },
+        "eventReachable": {
+          "type": "string"
+        },
+        "eventRegistered": {
+          "type": "string"
+        },
+        "eventRemoved": {
+          "type": "string"
+        },
+        "eventUnreachable": {
+          "type": "string"
+        },
+        "eventsTitle": {
           "type": "string"
         },
         "firstPage": {
@@ -835,6 +865,18 @@
           "type": "string"
         },
         "lastPage": {
+          "type": "string"
+        },
+        "latencyFrom": {
+          "type": "string"
+        },
+        "latencyNone": {
+          "type": "string"
+        },
+        "latencyRun": {
+          "type": "string"
+        },
+        "latencyTitle": {
           "type": "string"
         },
         "linkCopied": {
@@ -1087,6 +1129,27 @@
           "maxLength": 32,
           "type": "string"
         },
+        "suggestDeclared": {
+          "type": "string"
+        },
+        "suggestOnly": {
+          "type": "string"
+        },
+        "suggestOrigin": {
+          "type": "string"
+        },
+        "suggestPath": {
+          "type": "string"
+        },
+        "suggestRun": {
+          "type": "string"
+        },
+        "suggestSpecific": {
+          "type": "string"
+        },
+        "suggestTitle": {
+          "type": "string"
+        },
         "targetNumber": {
           "type": "string"
         },
@@ -1283,6 +1346,27 @@
         "compareRunning",
         "compareFailed",
         "compareOther",
+        "suggestTitle",
+        "suggestDeclared",
+        "suggestOrigin",
+        "suggestOnly",
+        "suggestSpecific",
+        "suggestPath",
+        "suggestRun",
+        "compareDiffers",
+        "latencyTitle",
+        "latencyRun",
+        "latencyFrom",
+        "latencyNone",
+        "eventsTitle",
+        "eventRegistered",
+        "eventDown",
+        "eventBack",
+        "eventRemoved",
+        "eventUnreachable",
+        "eventReachable",
+        "eventMaintenance",
+        "eventMaintenanceEnded",
         "shareTitle",
         "shareLoading",
         "shareError",
@@ -2096,8 +2180,24 @@
         "organization": {
           "type": "string"
         },
+        "prefixes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "primaryAsn": {
           "type": "string"
+        },
+        "probe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "reference": {
           "anyOf": [
@@ -2139,15 +2239,59 @@
         "locations",
         "logos",
         "reference",
+        "prefixes",
+        "probe",
         "devices"
       ],
       "title": "UIMember",
+      "type": "object"
+    },
+    "UIMemberEvent": {
+      "additionalProperties": false,
+      "description": "UI: something that happened to a member.",
+      "properties": {
+        "age": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "registered",
+            "down",
+            "back",
+            "removed",
+            "unreachable",
+            "reachable",
+            "maintenance",
+            "maintenance_ended"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "age"
+      ],
+      "title": "UIMemberEvent",
       "type": "object"
     },
     "UIMemberList": {
       "additionalProperties": false,
       "description": "UI: response of `/api/members`.",
       "properties": {
+        "events": {
+          "items": {
+            "$ref": "#/$defs/UIMemberEvent"
+          },
+          "type": "array"
+        },
         "members": {
           "items": {
             "$ref": "#/$defs/UIMember"
@@ -2156,7 +2300,8 @@
         }
       },
       "required": [
-        "members"
+        "members",
+        "events"
       ],
       "title": "UIMemberList",
       "type": "object"
@@ -2170,6 +2315,16 @@
         },
         "keepalive": {
           "type": "integer"
+        },
+        "latency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "lookup": {
           "anyOf": [
@@ -2185,7 +2340,8 @@
       "required": [
         "enable",
         "keepalive",
-        "lookup"
+        "lookup",
+        "latency"
       ],
       "title": "UIMembers",
       "type": "object"

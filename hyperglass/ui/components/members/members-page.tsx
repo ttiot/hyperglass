@@ -4,6 +4,8 @@ import { useConfig, useMembers } from '~/context';
 import { DynamicIcon, Loading } from '~/elements';
 import { useMembersView } from '~/hooks';
 import { MemberCard } from './member-card';
+import { MemberEvents } from './member-events';
+import { MemberLatency } from './member-latency';
 
 /** Leave the page as the browser's Back button does, so both stay in step. */
 function leave(): void {
@@ -54,6 +56,8 @@ export const MembersPage = (): JSX.Element => {
           <MemberCard key={member.id} member={member} />
         ))}
       </SimpleGrid>
+      {data && <MemberLatency list={data} />}
+      {data && <MemberEvents events={data.events} />}
     </Box>
   );
 };

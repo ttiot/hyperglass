@@ -142,6 +142,7 @@ export interface UILocationMember {
 export interface UIMembers {
   enable: boolean;
   keepalive: number;
+  latency: string | null;
   lookup: string | null;
 }
 /**
@@ -368,6 +369,7 @@ export interface Text {
   cacheIcon: string;
   cachePrefix: string;
   compareDefault: string;
+  compareDiffers: string;
   compareFailed: string;
   compareNone: string;
   compareOther: string;
@@ -386,6 +388,15 @@ export interface Text {
   copiedTraceroute: string;
   copyLink: string;
   copyOutput: string;
+  eventBack: string;
+  eventDown: string;
+  eventMaintenance: string;
+  eventMaintenanceEnded: string;
+  eventReachable: string;
+  eventRegistered: string;
+  eventRemoved: string;
+  eventUnreachable: string;
+  eventsTitle: string;
   firstPage: string;
   fitNodes: string;
   fqdnError: string;
@@ -412,6 +423,10 @@ export interface Text {
   ipLookupNotice: string;
   ipSelect: string;
   lastPage: string;
+  latencyFrom: string;
+  latencyNone: string;
+  latencyRun: string;
+  latencyTitle: string;
   linkCopied: string;
   lookupRun: string;
   lookupTitle: string;
@@ -495,6 +510,13 @@ export interface Text {
   sharesTitle: string;
   submitQuery: string;
   subtitle: string;
+  suggestDeclared: string;
+  suggestOnly: string;
+  suggestOrigin: string;
+  suggestPath: string;
+  suggestRun: string;
+  suggestSpecific: string;
+  suggestTitle: string;
   targetNumber: string;
   title: string;
   titleMode: 'logo_only' | 'text_only' | 'logo_subtitle' | 'all';
@@ -562,7 +584,25 @@ export interface ThemeFonts {
  * UI: response of `/api/members`.
  */
 export interface UIMemberList {
+  events: UIMemberEvent[];
   members: UIMember[];
+}
+/**
+ * UI: something that happened to a member.
+ */
+export interface UIMemberEvent {
+  age: number;
+  id: number;
+  kind:
+    | 'registered'
+    | 'down'
+    | 'back'
+    | 'removed'
+    | 'unreachable'
+    | 'reachable'
+    | 'maintenance'
+    | 'maintenance_ended';
+  name: string;
 }
 /**
  * UI: a member of the portal.
@@ -577,7 +617,9 @@ export interface UIMember {
   maintenance: string | null;
   name: string;
   organization: string;
+  prefixes: string[];
   primaryAsn: string;
+  probe: string | null;
   reference: string | null;
   state: 'up' | 'maintenance' | 'degraded' | 'down';
   url: string;
