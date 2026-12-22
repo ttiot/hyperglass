@@ -32,7 +32,11 @@ from ..directive import Directive
 from ..config.devices import Device
 
 QueryLocation = Annotated[str, StringConstraints(strict=True, min_length=1, strip_whitespace=True)]
-QueryTarget = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
+# No device command needs a longer target, and a device CLI has its own line limit.
+MAX_TARGET_LENGTH = 1024
+QueryTarget = Annotated[
+    str, StringConstraints(min_length=1, max_length=MAX_TARGET_LENGTH, strip_whitespace=True)
+]
 QueryType = Annotated[str, StringConstraints(strict=True, min_length=1, strip_whitespace=True)]
 
 
@@ -257,10 +261,17 @@ class Query(BaseModel):
         target = self.query_target
         # A public looking glass can be asked for hundreds of targets in one command.
         # `max_targets` is the cap, including for a client that does not use the form.
-        if self.directive.multiple and isinstance(target, list):
-            limit = self._state.params.max_targets
-            if len(target) > limit:
-                raise TooManyTargets(limit=limit)
+        if isinstance(target, list):
+            if self.directive.multiple:
+                limit = self._state.params.max_targets
+                if len(target) > limit:
+                    raise TooManyTargets(limit=limit)
+            elif len(target) != 1:
+                # Pattern rules accept a list, which would reach the device as one command
+                # with every target in it, whatever `max_targets` allows.
+                raise InputValidationError(
+                    error="Target must be a single value", target=", ".join(target[:5])
+                )
         # Run config/rule-based validations.
         self.directive.validate_target(target)
         # Run plugin-based validations.

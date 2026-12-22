@@ -62,6 +62,9 @@ HEALTH_REDIS_TIMEOUT = 3
 # in progress, and later requests within the interval get its result.
 HEALTH_CACHE_SECONDS = 1.0
 
+# Bytes. Room for the most targets and variables a query accepts (`max_targets` is at most 100).
+QUERY_MAX_BODY_SIZE = 1024 * 1024
+
 __all__ = (
     "device",
     "devices",
@@ -372,6 +375,7 @@ async def health() -> Response:
     "/api/query",
     dependencies={"_state": Provide(get_state)},
     opt={QUERY_METRICS_OPT: True},
+    request_max_body_size=QUERY_MAX_BODY_SIZE,
 )
 async def query(_state: HyperglassState, request: Request, data: Query) -> QueryResponse:
     """Ingest request data pass it to the backend application to perform the query."""

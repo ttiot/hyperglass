@@ -104,6 +104,7 @@ def test_query_rejects_control_characters_with_permissive_directive(query_contex
 
 @pytest.mark.parametrize("target", ("192.0.2.1", "2001:db8::1", "_13335$", "65000:100", ["a", "b"]))
 def test_query_preserves_non_ip_custom_targets(query_context, target):
+    query_context[0].multiple = isinstance(target, list)
     query = query_module.Query(
         query_location="test-device", query_type="test-query", query_target=target
     )
