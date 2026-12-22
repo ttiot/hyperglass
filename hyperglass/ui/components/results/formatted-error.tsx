@@ -30,10 +30,20 @@ function formatError(text: string, values: string[], regex: RegExp): FormatError
   }, [] as FormatError[]);
 }
 
+/**
+ * Match any of `keywords` literally. A keyword can be what the visitor typed, such as
+ * `eth[`, which is not a valid regular expression.
+ */
+function keywordPattern(keywords: string[]): RegExp {
+  const literals = keywords.map(kw => kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`(${literals.join('|')})`, 'gi');
+}
+
 export const FormattedError = (props: FormattedErrorProps): JSX.Element => {
-  const { keywords, message } = props;
-  const pattern = new RegExp(keywords.map(kw => `(${kw})`).join('|'), 'gi');
-  const things = formatError(message, keywords, pattern);
+  const { message } = props;
+  // An empty keyword would match between every two characters.
+  const keywords = props.keywords.filter(kw => kw !== '');
+  const things = formatError(message, keywords, keywordPattern(keywords));
   return (
     <chakra.span fontWeight={keywords.length === 0 ? 'bold' : undefined}>
       {keywords.length !== 0 ? things : message}
