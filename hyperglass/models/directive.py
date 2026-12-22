@@ -12,6 +12,7 @@ from pydantic import (
     FilePath,
     PrivateAttr,
     IPvAnyNetwork,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -547,15 +548,42 @@ class RuleWithPattern(Rule):
 
 
 class RuleWithoutValidation(Rule):
-    """A rule with no validation."""
+    """A rule with no validation, which applies to every target."""
 
     _type: RuleTypeAttr = "none"
     condition: None = None
 
     def validate_target(self, target: str, *, multiple: bool) -> t.Literal[True]:
-        """Don't validate a target. Always returns `True`."""
+        """Accept every target, or refuse every target if the action is `deny`."""
+        if self.action == "deny":
+            self._passed = False
+            raise InputValidationError(target=target, error="Denied")
         self._passed = True
         return True
+
+
+# An IPv4 or IPv6 address with a prefix length. No useful regular expression has this form.
+_PREFIX = re.compile(r"[0-9A-Fa-f]*[.:][0-9A-Fa-f.:]*/[0-9]+")
+
+
+def condition_network(condition: str) -> t.Union[IPv4Network, IPv6Network, None]:
+    """Return the network a rule condition names, or `None` for a regular expression.
+
+    A malformed prefix is an error. As a regular expression it would match no target, so a
+    `deny` rule with a typo would let every target through to the next rule.
+    """
+    try:
+        return ip_network(condition)
+    except ValueError as err:
+        if not _PREFIX.fullmatch(str(condition).strip()):
+            return None
+        try:
+            suggestion = f". Use '{ip_network(str(condition).strip(), strict=False)}'"
+        except ValueError:
+            suggestion = ""
+        raise ValueError(
+            f"Rule condition '{condition}' is not a valid prefix: {err}{suggestion}"
+        ) from err
 
 
 RuleType = t.Union[
@@ -626,14 +654,13 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
                 if condition is None:
                     out_rules.append(RuleWithoutValidation(**rule))
                 else:
-                    try:
-                        condition_net = ip_network(condition)
-                        if condition_net.version == 4:
-                            out_rules.append(RuleWithIPv4(**rule))
-                        if condition_net.version == 6:
-                            out_rules.append(RuleWithIPv6(**rule))
-                    except ValueError:
+                    condition_net = condition_network(condition)
+                    if condition_net is None:
                         out_rules.append(RuleWithPattern(**rule))
+                    elif condition_net.version == 4:
+                        out_rules.append(RuleWithIPv4(**rule))
+                    else:
+                        out_rules.append(RuleWithIPv6(**rule))
             elif isinstance(rule, Rule):
                 out_rules.append(rule)
         return out_rules
@@ -723,9 +750,21 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
         return None
 
     @field_validator("plugins")
-    def validate_plugins(cls: "Directive", plugins: t.List[str]) -> t.List[str]:
+    def validate_plugins(
+        cls: "Directive", plugins: t.List[str], info: ValidationInfo
+    ) -> t.List[str]:
         """Validate and register configured plugins."""
         plugin_dir = Settings.app_path / "plugins"
+
+        # Built-in directives name plugins that ship with the package.
+        directive_id = str(info.data.get("id", ""))
+        if not directive_id.startswith("__"):
+            files = [f.name for f in plugin_dir.iterdir()] if plugin_dir.exists() else []
+            stems = {name.split(".")[0] for name in files}
+            for plugin in (p for p in plugins if p.split(".")[0] not in stems):
+                log.bind(directive=directive_id, plugin=plugin, directory=str(plugin_dir)).warning(
+                    "Directive names a plugin that does not exist, so it does not run"
+                )
 
         if plugin_dir.exists():
             # Path objects whose file names match configured file names, should work

@@ -7,7 +7,7 @@ Each configured device may have the following parameters:
 | `name`              | String          |               | Display name of the device.                                                                                                                |
 | `description`       | String          |               | Description of the device, displayed as a subtle label.                                                                                    |
 | `avatar`            | String          |               | Path to an avatar/logo image for this site. The file must exist. Hyperglass scales images wider than 512 pixels down to 512 pixels. Used when [`web.location_display_mode`](../config/web-ui.md) is set to `gallery`. |
-| `address`           | String          |               | IPv4 address, IPv6 address, or hostname of the device. A hostname must resolve when Hyperglass starts. |
+| `address`           | String          |               | IPv4 address, IPv6 address, or hostname of the device. Hyperglass logs a warning at startup for a hostname that does not resolve, and queries to the device fail until it does. |
 | `group`             | String          |               | Group name, used to visually group devices in the UI.                                                                                      |
 | `port`              | Number          | `22`          | TCP port on which to connect to the device.                                                                                                |
 | `platform`          | String          |               | Device platform/OS. Must be a [supported platform](../../reference/platforms.md).                                                                        |

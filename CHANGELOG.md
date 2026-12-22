@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
 - The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree today, because each cache hit renews the entry to the full timeout. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
 
+### Fixed
+
+- A rule condition that is a malformed prefix, such as `10.0.0.1/16` or `10.0.0.0/33`, stops startup with an error. It was read as a regular expression that matches nothing, so a `deny` rule with a typo let every target through. **Check your rules before you upgrade.**
+- A `deny` rule with `condition: null` refuses every target. It accepted every target.
+- Two devices whose names give the same id, such as `Paris (1)` and `Paris 1`, stop startup with an error. Every query for the second ran on the first.
+- An unknown option in a device's `directives`, such as `builtin: false` for `builtins: false`, stops startup with an error. It was ignored, which left the built-in directives enabled. Unknown directive ids, built-in names and plugin files are logged as warnings.
+- A device or proxy hostname that does not resolve at startup is logged as a warning, and the other devices work. It stopped Hyperglass.
+
 ## 3.0.0 - 2026-12-11
 
 Hyperglass 3.0.0 is the first stable release from the community project. It incorporates the Ultraglass 3.6.2 implementation through the staged migration in [#390](https://github.com/hyperglass-community/hyperglass/issues/390), and adds router support, structured results, configuration controls, onboarding and runtime recovery. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The image is `ghcr.io/hyperglass-community/hyperglass:3.0.0`, and the `latest` tag now points to it.

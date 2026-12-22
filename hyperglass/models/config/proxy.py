@@ -8,6 +8,7 @@ from ipaddress import IPv4Address, IPv6Address
 from pydantic import ValidationInfo, field_validator
 
 # Project
+from hyperglass.log import log
 from hyperglass.util import resolve_hostname
 from hyperglass.exceptions.private import ConfigError
 
@@ -39,13 +40,12 @@ class Proxy(HyperglassModel):
 
     @field_validator("address")
     def validate_address(cls, value):
-        """Ensure a hostname is resolvable."""
+        """Warn about a hostname that does not resolve, as for a device address."""
 
         if not isinstance(value, (IPv4Address, IPv6Address)):
             if not any(resolve_hostname(value)):
-                raise ConfigError(
-                    "Proxy '{a}' is not resolvable.",
-                    a=value,
+                log.bind(proxy=value).warning(
+                    "Proxy address does not resolve. Queries through it fail until it does"
                 )
         return value
 

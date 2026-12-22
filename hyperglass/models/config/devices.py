@@ -43,8 +43,11 @@ class APIDevice(t.TypedDict):
     directives: t.List[APIDirective]
 
 
-class DirectiveOptions(HyperglassModel, extra="ignore"):
-    """Per-device directive options."""
+class DirectiveOptions(HyperglassModel, extra="forbid"):
+    """Per-device directive options.
+
+    An unknown option is an error: `builtin: false` must not leave the built-ins enabled.
+    """
 
     builtins: t.Union[bool, t.List[str]] = True
 
@@ -274,14 +277,16 @@ class Device(HyperglassModelWithId, extra="allow"):
     def validate_address(
         cls, value: t.Union[IPv4Address, IPv6Address, str], info: ValidationInfo
     ) -> t.Union[IPv4Address, IPv6Address, str]:
-        """Ensure a hostname is resolvable."""
+        """Warn about a hostname that does not resolve.
+
+        Not an error: a DNS failure while Hyperglass starts, or restores its state, must not
+        take every other device down. Queries to this device fail until the name resolves.
+        """
 
         if not isinstance(value, (IPv4Address, IPv6Address)):
             if not any(resolve_hostname(value)):
-                raise ConfigError(
-                    "Device '{d}' has an address of '{a}', which is not resolvable.",
-                    d=info.data["name"],
-                    a=value,
+                log.bind(device=info.data.get("name"), address=value).warning(
+                    "Device address does not resolve. Queries to it fail until it does"
                 )
         return value
 
@@ -387,6 +392,12 @@ class Device(HyperglassModelWithId, extra="allow"):
         ]
         # Directives matching provided IDs.
         device_directives = directives.filter(*directive_ids)
+        for unknown in (i for i in directive_ids if i not in directives.ids):
+            close = difflib.get_close_matches(unknown, directives.ids, n=1)
+            log.bind(device=info.data.get("name"), directive=unknown).warning(
+                "Device names a directive that does not exist"
+                + (f". Did you mean '{close[0]}'?" if close else "")
+            )
         # Matching built-in directives for this device's platform.
         vrf = info.data.get("vrf") is not None
         # Run the table command only where the query returns structured output: the
@@ -415,6 +426,11 @@ class Device(HyperglassModelWithId, extra="allow"):
         elif isinstance(directive_options.builtins, t.List):
             # If the user provides a list of builtin directives to include, add only those.
             device_directives += builtins.matching(*directive_options.builtins)
+            for name in directive_options.builtins:
+                if len(builtins.matching(name)) == 0:
+                    log.bind(device=info.data.get("name"), builtin=name).warning(
+                        "No built-in directive of this device's platform matches"
+                    )
 
         if vrf and not device_directives:
             raise ConfigError(
@@ -464,8 +480,32 @@ class Devices(MultiModel, model=Device, unique_by="id"):
 
     def __init__(self: "Devices", *items: t.Dict[str, t.Any]) -> None:
         """Generate IDs prior to validation."""
-        with_id = (Device._with_id(item) for item in items)
+        with_id = [Device._with_id(item) for item in items]
+        self._validate_ids(with_id)
         super().__init__(*with_id)
+
+    @staticmethod
+    def _validate_ids(items: t.Sequence[t.Dict[str, t.Any]]) -> None:
+        """Require an id of its own for each device.
+
+        The id comes from the letters, digits, `_` and `-` of the name. Queries find a device
+        by its id, so with a shared id they would all run on the first device that has it.
+        """
+        names: t.Dict[str, str] = {}
+        for item in items:
+            device_id, name = item["id"], item["name"]
+            if not device_id:
+                raise ConfigError(
+                    "Device name '{n}' needs at least one ASCII letter or digit.", n=name
+                )
+            if device_id in names:
+                raise ConfigError(
+                    "Devices '{a}' and '{b}' have the same id, '{i}'. Rename one of them.",
+                    a=names[device_id],
+                    b=name,
+                    i=device_id,
+                )
+            names[device_id] = name
 
     def export_api(self: "Devices") -> t.List[APIDevice]:
         """Export API-facing device fields."""
