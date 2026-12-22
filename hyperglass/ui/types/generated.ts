@@ -135,6 +135,10 @@ export interface Messages {
   authenticationError: string;
   connectionError: string;
   /**
+   * Displayed when a device already has as many sessions as `max_device_sessions` or its own `max_sessions` allows, and none ended in time. `{device_name}` may be used to display the device in question.
+   */
+  deviceBusy: string;
+  /**
    * Displayed when the device rejects a command or its syntax.
    */
   deviceCommandError: string;

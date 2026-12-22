@@ -6,7 +6,15 @@ import urllib.parse
 from pathlib import Path
 
 # Third Party
-from pydantic import Field, HttpUrl, ConfigDict, ValidationInfo, WithJsonSchema, field_validator
+from pydantic import (
+    Field,
+    HttpUrl,
+    ConfigDict,
+    PositiveInt,
+    ValidationInfo,
+    WithJsonSchema,
+    field_validator,
+)
 
 # Project
 from hyperglass.settings import Settings
@@ -98,6 +106,8 @@ class Params(ParamsPublic, HyperglassModel):
     # Sub Level Params
     cache: Cache = Field(default_factory=Cache)
     query_limit: QueryLimit = Field(default_factory=QueryLimit)
+    # Most sessions open on one device at once, across all workers. Unset is no limit.
+    max_device_sessions: t.Optional[PositiveInt] = None
     share: Share = Field(default_factory=Share)
     docs: Docs = Field(default_factory=Docs)
     logging: Logging = Field(default_factory=Logging)

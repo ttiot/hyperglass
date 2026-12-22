@@ -105,6 +105,16 @@ query_limit:
   window: 60
 
 # ---------------------------------------------------------------------------
+# Device session limit
+# ---------------------------------------------------------------------------
+
+# Most sessions open on one device at once, across all workers. A query that
+# finds none free waits up to half of request_timeout, then gets HTTP 503 with
+# messages.device_busy. A device's max_sessions in devices.yaml overrides it.
+# Default: null (no limit)
+max_device_sessions: null
+
+# ---------------------------------------------------------------------------
 # Share snapshots (POST/GET/DELETE /api/share)
 # ---------------------------------------------------------------------------
 
@@ -308,6 +318,9 @@ messages:
   request_timeout: "Request timed out."
   # Hyperglass cannot connect to the device. {device_name} and {error} are filled in.
   connection_error: "Error connecting to {device_name}: {error}"
+  # The device has as many sessions as max_device_sessions, or its own
+  # max_sessions, allows (HTTP 503). {device_name} is filled in.
+  device_busy: "{device_name} is busy with other queries. Please try again in a moment."
   # Hyperglass cannot authenticate to the device.
   authentication_error: "Authentication error occurred."
   # The query ran but returned no matching results.

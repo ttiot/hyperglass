@@ -82,6 +82,19 @@ class DeviceTimeout(PublicHyperglassError, template="request_timeout", level="da
         super().__init__(error=error_str, device=device.name, device_name=device.name)
 
 
+class DeviceBusy(PublicHyperglassError, template="device_busy", level="warning"):
+    """Raised when a device's session slots all stay in use."""
+
+    def __init__(self, *, device: "Device") -> None:
+        """Initialize parent error with the device's name."""
+        super().__init__(device=device.name, device_name=device.name)
+
+    @property
+    def status_code(self) -> int:
+        """Return HTTP 503: the same query can succeed later."""
+        return 503
+
+
 class NotFound(PublicHyperglassError, template="not_found"):
     """Raised when an object is not found."""
 

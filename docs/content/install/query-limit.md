@@ -48,3 +48,37 @@ Behind a reverse proxy or CDN, every request comes from the proxy, so all visito
 ### Other routes
 
 `query_limit` covers `POST /api/query` only, because it is the only route that reaches devices. To limit the other routes (`/api/info`, `/api/devices`, `/api/queries` and the UI's static files), use the rate limiting of your [reverse proxy](reverse-proxy.md#rate-limiting), such as `limit_req` in NGINX or the third-party `rate_limit` module for Caddy. The server-side lookups `/api/dns` and `/api/aspath/enrich` have their own limits, in `web.server_lookups`.
+
+## Device Session Limit
+
+The rate limit counts queries, not what they cost a router. A few slow queries can hold every VTY line of a device, and lock out the people who operate it. `max_device_sessions` limits how many sessions Hyperglass has open on one device at once. There is no limit by default.
+
+| Parameter             | Where          | Type    | Default               | Description                                               |
+| :-------------------- | :------------- | :------ | :-------------------- | :-------------------------------------------------------- |
+| `max_device_sessions` | `config.yaml`  | Integer | No limit              | Most sessions open at once on each device.                |
+| `max_sessions`        | `devices.yaml` | Integer | `max_device_sessions` | The limit of one device, higher or lower than the global one. |
+
+```yaml title="config.yaml"
+max_device_sessions: 3
+```
+
+```yaml title="devices.yaml"
+devices:
+    - name: Small Router
+      address: 192.0.2.1
+      platform: cisco_ios
+      max_sessions: 1
+      credential:
+          username: you
+          password: your password
+```
+
+- All workers share the limit through Redis. Hyperglass instances that use different Redis databases do not.
+- The limit belongs to the device's address and port, and to its SSH proxy if it has one. Entries for the VRFs of one router share its sessions; if their `max_sessions` differ, each query uses the limit of its own entry.
+- A query that finds no free session waits for one, up to half of `request_timeout`. Waiting queries are not served in order. After that the query gets HTTP 503 with [`messages.device_busy`](../configure/config/messages.md), and never reaches the device. With [metrics](monitoring.md) enabled, it counts in `hyperglass_query_errors_total` with `reason="device_busy"`.
+- A session counts until it ends. The request timeout stops waiting for a device that hangs but can't close its session, which keeps counting until the SSH library gives up on it.
+- If a worker dies during a session, that session stops counting after twice `request_timeout` plus 30 seconds.
+- If Redis fails when a query asks for a session, the query runs without the limit, and Hyperglass logs a warning.
+- `hyperglass onboard` commands do not count.
+
+Answers from the cache open no session, and [identical queries](caching.md#identical-queries) sent at the same time open one.

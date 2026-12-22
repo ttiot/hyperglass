@@ -98,6 +98,7 @@ A forced run is otherwise counted like any other run: its outcome in `hyperglass
 | `query_type_not_found`     | The requested query type does not exist or is not enabled for the location.                   |
 | `invalid_request`          | The request body is malformed or missing fields.                                              |
 | `rate_limited`             | The client, or all clients together, sent more queries than [`query_limit`](query-limit.md) allows. |
+| `device_busy`              | The device had as many sessions as its [limit](query-limit.md#device-session-limit) allows, and none ended in time. |
 | `service_unavailable`      | Redis was unreachable, or Hyperglass's configuration was missing from Redis and could not be reloaded. |
 | `internal_error`           | An unexpected error; see the Hyperglass logs.                                                 |
 

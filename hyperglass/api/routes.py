@@ -48,6 +48,7 @@ from .metrics import (
 from .refresh import ForcedRefresh
 from .auxiliary import ASPathRequest, lookup_guard, enrich_public_asns, resolve_public_dns
 from .middleware import skip_state_recovery
+from .shared_run import SharedRun
 from .fake_output import fake_output
 from .client_address import client_address
 from .error_handlers import not_found_handler
@@ -401,10 +402,9 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
     _log.info("Starting query execution")
 
+    cached_fields = ("output", "enrichment_status", "enrichment_generation", "timestamp")
     cache_response, cached_enrichment_status, cached_generation, cached_timestamp = (
-        cache.get_map_items(
-            cache_key, "output", "enrichment_status", "enrichment_generation", "timestamp"
-        )
+        cache.get_map_items(cache_key, *cached_fields)
     )
     if (
         cache_response
@@ -421,6 +421,16 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
     # lease and no cooldown is running; otherwise it is answered from the cache.
     refresh = ForcedRefresh(cache, cache_key, params)
     cache_response = refresh.check(cache_response, force=data.force)
+
+    # The same query sent while this one runs waits for its result instead of opening
+    # another device session. A forced run has its own lease. Without a cache timeout, no
+    # result is kept to wait for.
+    shared = SharedRun(cache, cache_key, params)
+    wait = not cache_response and not refresh.forced and params.cache.timeout > 0
+    if wait and await shared.follow(data.device):
+        cache_response, cached_enrichment_status, cached_generation, cached_timestamp = (
+            cache.get_map_items(cache_key, *cached_fields)
+        )
 
     json_output = False
     cached = False
@@ -449,62 +459,63 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         # A forced run skips a cached result; it is not a miss.
         record_query_cache("bypass" if refresh.forced else "miss")
 
-        timestamp = data.timestamp
+        with shared:
+            timestamp = data.timestamp
 
-        starttime = time.time()
+            starttime = time.time()
 
-        with refresh.run():
-            if params.fake_output:
-                # Return fake, static data for development purposes, if enabled.
-                output = await fake_output(
-                    query_type=data.query_type,
-                    structured=data.device.structured_output or False,
-                )
+            with refresh.run():
+                if params.fake_output:
+                    # Return fake, static data for development purposes, if enabled.
+                    output = await fake_output(
+                        query_type=data.query_type,
+                        structured=data.device.structured_output or False,
+                    )
+                else:
+                    # Both attempts share the configured request deadline.
+                    output = await shared.run(_execute_query(data), data.device)
+
+            endtime = time.time()
+            elapsedtime = round(endtime - starttime, 4)
+            _log.debug("Runtime: {!s} seconds", elapsedtime)
+
+            if output is None:
+                raise HyperglassError(message=params.messages.general, level="danger")
+
+            json_output = is_type(output, OutputDataModel)
+
+            if json_output:
+                # Export structured output as JSON string to guarantee value
+                # is serializable, then convert it back to a dict.
+                as_json = output.export_json()
+                raw_output = json.loads(as_json)
             else:
-                # Both attempts share the configured request deadline.
-                output = await _execute_query(data)
+                raw_output = str(output)
 
-        endtime = time.time()
-        elapsedtime = round(endtime - starttime, 4)
-        _log.debug("Runtime: {!s} seconds", elapsedtime)
+            if params.structured.is_async_enrichment_enabled(output):
+                enrichment_status = "pending"
+                enrichment_output = output
+                enrichment_generation = uuid4().hex
 
-        if output is None:
-            raise HyperglassError(message=params.messages.general, level="danger")
+            runtime = int(round(elapsedtime, 0))
 
-        json_output = is_type(output, OutputDataModel)
+            with cache.pipeline() as pipeline:
+                refresh.record(pipeline)
+                pipeline.set_map_item(cache_key, "output", raw_output)
+                pipeline.set_map_item(cache_key, "timestamp", timestamp)
+                pipeline.set_map_item(cache_key, "enrichment_status", enrichment_status)
+                pipeline.set_map_item(cache_key, "enrichment_generation", enrichment_generation)
+                _cache_share_fields(
+                    pipeline,
+                    cache_key,
+                    data,
+                    enabled=params.share.enable,
+                    json_output=json_output,
+                    runtime=runtime,
+                )
+                pipeline.expire(cache_key, expire_in=params.cache.timeout)
 
-        if json_output:
-            # Export structured output as JSON string to guarantee value
-            # is serializable, then convert it back to a dict.
-            as_json = output.export_json()
-            raw_output = json.loads(as_json)
-        else:
-            raw_output = str(output)
-
-        if params.structured.is_async_enrichment_enabled(output):
-            enrichment_status = "pending"
-            enrichment_output = output
-            enrichment_generation = uuid4().hex
-
-        runtime = int(round(elapsedtime, 0))
-
-        with cache.pipeline() as pipeline:
-            refresh.record(pipeline)
-            pipeline.set_map_item(cache_key, "output", raw_output)
-            pipeline.set_map_item(cache_key, "timestamp", timestamp)
-            pipeline.set_map_item(cache_key, "enrichment_status", enrichment_status)
-            pipeline.set_map_item(cache_key, "enrichment_generation", enrichment_generation)
-            _cache_share_fields(
-                pipeline,
-                cache_key,
-                data,
-                enabled=params.share.enable,
-                json_output=json_output,
-                runtime=runtime,
-            )
-            pipeline.expire(cache_key, expire_in=params.cache.timeout)
-
-        _log.bind(cache_timeout=params.cache.timeout).debug("Response cached")
+            _log.bind(cache_timeout=params.cache.timeout).debug("Response cached")
 
         cache_response = raw_output
 

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 # Local
 from .pool import session_context
 from .drivers import HttpClient, NetmikoConnection
+from .sessions import device_session
 
 
 def map_driver(driver_name: str) -> "Connection":
@@ -51,12 +52,16 @@ async def _collect(driver: "Connection", query: "Query", timeout: int) -> tuple:
     deadline = asyncio.timeout(timeout)
     try:
         async with deadline:
-            if query.device.proxy:
-                proxy = driver.setup_proxy()
-                async with session_context(proxy()) as tunnel:
-                    response = await driver.collect(tunnel.local_bind_host, tunnel.local_bind_port)
-            else:
-                response = await driver.collect()
+            # Half the request timeout at most, so the query keeps time to run.
+            async with device_session(query.device, wait=timeout / 2):
+                if query.device.proxy:
+                    proxy = driver.setup_proxy()
+                    async with session_context(proxy()) as tunnel:
+                        response = await driver.collect(
+                            tunnel.local_bind_host, tunnel.local_bind_port
+                        )
+                else:
+                    response = await driver.collect()
             return response, await driver.response(response)
     except TimeoutError as error:
         if not deadline.expired():

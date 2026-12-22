@@ -25,6 +25,7 @@ An API endpoint that only a feature that is off uses is not registered, and retu
 | `primary_asn`      | String          | 65001                             | Your organization's primary ASN. Used to set default UI text and the PeeringDB link. |
 | `request_timeout`  | Number          | 90                                | Global timeout in seconds for all requests. |
 | `max_targets`      | Number          | 10                                | Most targets one query can include for a directive with `multiple`. From 1 to 100. The form stops offering another target at this number, and a longer list is refused with [`messages.too_many_targets`](messages.md). |
+| `max_device_sessions` | Number     | No limit                          | Most sessions open on one device at once. See [Device Session Limit](../../install/query-limit.md#device-session-limit). |
 | `site_description` | String          | `{org_name}` Network Looking Glass | `<meta>` description. `{org_name}` is replaced with `org_name`. |
 | `site_title`       | String          | Hyperglass                        | Browser title, also used in the API documentation title and the default terms & conditions. |
 

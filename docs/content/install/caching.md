@@ -20,6 +20,14 @@ cache:
         min_interval: 30
 ```
 
+### Identical queries
+
+When the same query (location, query type, target and variables) arrives while it is already running, Hyperglass does not run it again. The later request waits, and is answered from the cache with `cached: true` once the first one ends. This works across all workers.
+
+If the running query fails, the waiting requests get the same error. Errors are not cached: the same query sent after that runs again. If the worker that runs the query dies, a waiting request takes over once the lease of that query expires, at most `request_timeout` plus 5 seconds after it started.
+
+The wait is part of `request_timeout`. With `cache.timeout: 0`, there is no result to wait for, so every query runs.
+
 ### Forced refresh
 
 With `cache.refresh.enable: true`, a query sent to `POST /api/query` with `"force": true` skips its cached result, runs on the device again and replaces the cache entry. `force` is not part of the cache key, so the forced query and the same query without it share one entry. With `cache.refresh.enable: false`, the default, `force` is ignored. It must be a boolean either way: a value that cannot be read as one, including `null`, is rejected with HTTP 400.

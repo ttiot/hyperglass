@@ -266,6 +266,7 @@
   "messages": {
     "authenticationError": "Authentication error occurred.",
     "connectionError": "Error connecting to {device_name}: {error}",
+    "deviceBusy": "{device_name} is busy with other queries. Please try again in a moment.",
     "deviceCommandError": "The device rejected the query command.",
     "featureNotEnabled": "{feature} is not enabled.",
     "general": "Something went wrong.",
