@@ -40,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - A Redis password with characters such as `#`, `/` or `%` works, and `hyperglass settings` and the debug log no longer show the password.
 - `hyperglass start --build` starts the server after the build, and `hyperglass build-ui --timeout` uses its value.
 - The Compose file and the sample systemd unit restart Hyperglass after a failure.
+- The form resolves hostnames with a long or internationalized top-level domain, such as `example.network`, a one-letter label, such as `x.com`, or a final dot.
+- A query type group chosen for one location no longer hides every query type of a location without that group.
+- The hostname window shows a spinner until the lookups end, instead of an error, and closing it keeps the form.
+- `web.highlight` patterns with capturing groups no longer corrupt the output, and one that JavaScript does not accept no longer breaks the page.
 
 ## 3.0.0 - 2026-12-11
 

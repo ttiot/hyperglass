@@ -1,5 +1,5 @@
 import { Box, Button, HStack, VisuallyHidden } from '@chakra-ui/react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { components } from 'react-select';
 import { create } from 'zustand';
@@ -160,7 +160,16 @@ export const QueryType = (props: QueryTypeProps): JSX.Element => {
   const selections = useFormSelections<QueryTypeOption>();
   const setFormValue = useFormState(s => s.setFormValue);
   const options = useOptions();
-  const { filter } = useFilter(); // Intentionally re-render on any changes
+  const { filter, selected, setSelected } = useFilter(); // Intentionally re-render on any changes
+  const groups = useFormState(s => s.filtered.groups);
+
+  // Other locations may not have the chosen group. Its filter would hide every query type,
+  // and without groups the menu has no control to remove it.
+  useEffect(() => {
+    if (selected !== '' && !groups.includes(selected)) {
+      setSelected('');
+    }
+  }, [groups, selected, setSelected]);
 
   const handleChange: SelectOnChange<QueryTypeOption> = e => {
     let value = '';

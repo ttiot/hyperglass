@@ -92,9 +92,10 @@ export function isFQDN(value: string | string[]): value is string {
    * environment, this will mean isFqdn will be true the first time, then false the second time,
    * submitting the FQDN to hyperglass the second time.
    */
-  const pattern = new RegExp(
-    /^(?!:\/\/)([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-][a-zA-Z0-9-]+\.[a-zA-Z-]{2,6}?$/im,
-  );
+  // Labels of 1 to 63 characters, then a top-level domain of any length, which has no digit
+  // unless it is internationalized (`xn--p1ai`), and optionally the root's dot.
+  const pattern =
+    /^(?=.{1,254}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})\.?$/i;
   if (Array.isArray(value)) {
     return isFQDN(value[0]);
   }
