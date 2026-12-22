@@ -50,6 +50,8 @@ COMMANDS = (
     ("params",),
     ("setup",),
     ("settings",),
+    ("config",),
+    ("config", "check"),
     ("onboard",),
     ("onboard", "device"),
     ("onboard", "check"),

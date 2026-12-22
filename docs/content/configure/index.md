@@ -13,6 +13,24 @@ Once you have a basic configuration working, you can customise the Hyperglass in
     **File Extensions**
     All the examples in the docs are provided in [YAML](https://yaml.org/) format, but [TOML](https://toml.io/), JSON, and Python files are also supported.
 
+### Check the Files
+
+`hyperglass config check` validates the files in `HYPERGLASS_APP_PATH` without starting Hyperglass. It does not need Redis or the devices to be reachable, and it changes nothing, so you can run it next to a running instance before you restart it, or in a deployment pipeline.
+
+```shell
+$ hyperglass config check
+error: config.yaml: cache.tiemout: Extra inputs are not permitted
+error: devices.yaml: New York: Platform 'ciscoo' is not supported. Did you mean 'cisco_xr'?
+warning: devices.yaml: London: Device names a directive that does not exist. Did you mean 'my-ping'? (directive=my-pign)
+/etc/hyperglass: not valid, 1 devices, 1 custom directives, 2 errors, 1 warnings
+```
+
+Starting Hyperglass stops at the first error. The check goes on after one, so a single run reports the errors of each file, device and directive. An error stops Hyperglass from starting. A warning does not, but something will not work as written: a key that is ignored, a directive or plugin that does not exist, an address that does not resolve, or a key or password file that the user running the check cannot read.
+
+The exit code is `0` when there is no error, and `1` otherwise. With `--strict`, warnings also return `1`.
+
+The output never contains passwords, and a YAML syntax error is reported by its line and column only. The check runs the code of configured [plugins](../extend/plugins.md) and Python configuration files, as starting Hyperglass does. It does not log in to devices: use [`hyperglass onboard test`](devices/onboarding.md) for that.
+
 ### Using a Python File
 
 When using a Python file for an Hyperglass configuration, use one of the following methods:

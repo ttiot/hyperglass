@@ -9,6 +9,7 @@ from pathlib import Path
 from pydantic import Field, HttpUrl, ConfigDict, ValidationInfo, WithJsonSchema, field_validator
 
 # Project
+from hyperglass.log import log
 from hyperglass.settings import Settings
 from hyperglass.constants import __version__
 
@@ -123,6 +124,12 @@ class Params(ParamsPublic, HyperglassModel):
     def validate_plugins(cls: "Params", value: t.List[str]) -> t.List[str]:
         """Validate and register configured plugins."""
         plugin_dir = Settings.app_path / "plugins"
+        files = plugin_dir.iterdir() if plugin_dir.exists() else ()
+        stems = {file.name.split(".")[0] for file in files}
+        for plugin in (p for p in value if p.split(".")[0] not in stems):
+            log.bind(plugin=plugin, directory=str(plugin_dir)).warning(
+                "The configuration names a plugin that does not exist, so it does not run"
+            )
 
         if plugin_dir.exists():
             # Path objects whose file names match configured file names, should work

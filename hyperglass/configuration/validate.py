@@ -23,6 +23,7 @@ from .markdown import get_markdown
 __all__ = (
     "assemble_directives",
     "check_directive_ids",
+    "device_items",
     "init_devices",
     "init_directives",
     "init_files",
@@ -124,21 +125,24 @@ def assemble_directives(custom: t.Optional["Directives"] = None) -> "Directives"
     return builtins + custom
 
 
+def device_items(config: t.Any) -> t.List[t.Dict[str, t.Any]]:
+    """Return the devices listed in a loaded devices file."""
+    items = None
+    if isinstance(config, dict):
+        # Support first matching main key name.
+        key = next((key for key in ("main", "devices", "routers") if key in config), None)
+        items = config.get(key)
+
+    if not items:
+        raise ConfigError("No devices are defined in devices file")
+    if not isinstance(items, (list, tuple)):
+        raise ConfigError("The devices file must hold a list of devices")
+    return list(items)
+
+
 def init_devices() -> "Devices":
     """Validate & initialize devices."""
-    devices_config = load_config("devices", required=True)
-    items = []
-
-    # Support first matching main key name.
-    for key in ("main", "devices", "routers"):
-        if key in devices_config:
-            items = devices_config[key]
-            break
-
-    if len(items) < 1:
-        raise ConfigError("No devices are defined in devices file")
-
-    devices = Devices(*items)
+    devices = Devices(*device_items(load_config("devices", required=True)))
     log.debug("Initialized devices", devices=devices)
 
     return devices
