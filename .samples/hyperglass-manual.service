@@ -1,13 +1,16 @@
 [Unit]
 Description=hyperglass
 Requires=redis-server.service
-After=network.target redis-server.service
+Wants=network-online.target
+After=network-online.target redis-server.service
 
 [Service]
 User=root
 Group=root
 EnvironmentFile=/etc/default/hyperglass
 ExecStart=/opt/hyperglass/.venv/bin/python3 -m hyperglass.console start
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

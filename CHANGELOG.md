@@ -36,6 +36,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Junos: an AS path query with `_` that has no Junos equivalent, such as `_(13335|65001)$`, is refused. It was sent as another query, `.* 13335 65001`.
 - IP enrichment recognizes addresses on Internet exchanges. It attributed them to the AS that announces the exchange's prefix, and gave that AS the exchange's name. A failed lookup is no longer cached as an answer.
 - Huawei: a traceroute hop with text after its time is kept.
+- HTTP devices use `verify_ssl`, `ssl_ca` and `ssl_client`. They were ignored, so a device with a private or self-signed certificate could not be queried.
+- A Redis password with characters such as `#`, `/` or `%` works, and `hyperglass settings` and the debug log no longer show the password.
+- `hyperglass start --build` starts the server after the build, and `hyperglass build-ui --timeout` uses its value.
+- The Compose file and the sample systemd unit restart Hyperglass after a failure.
 
 ## 3.0.0 - 2026-12-11
 

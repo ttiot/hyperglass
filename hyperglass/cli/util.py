@@ -11,8 +11,8 @@ import typer
 from .echo import echo
 
 
-def build_ui(timeout: int) -> None:
-    """Create a new UI build."""
+def build_ui(timeout: int) -> bool:
+    """Create a new UI build, and return whether it completed."""
     # Project
     from hyperglass.state import use_state
     from hyperglass.frontend import build_frontend
@@ -41,6 +41,7 @@ def build_ui(timeout: int) -> None:
         )
         if build_success:
             echo.success("Completed UI build in {} mode", dev_mode)
+        return bool(build_success)
 
     except Exception as e:
         if not sys.stdout.isatty():

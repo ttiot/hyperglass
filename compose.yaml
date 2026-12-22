@@ -2,7 +2,9 @@ services:
     redis:
         # Keep the service name and Redis protocol settings for compatibility.
         image: "valkey/valkey:9-alpine"
+        restart: unless-stopped
     hyperglass:
+        restart: unless-stopped
         depends_on:
             - redis
         environment:
