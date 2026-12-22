@@ -59,9 +59,10 @@ def _start(build: bool = False, workers: t.Optional[int] = None) -> None:
 
     try:
         if build:
-            build_complete = build_ui(timeout=180)
-            if build_complete:
-                run(workers)
+            if not build_ui(timeout=180):
+                echo.error("The UI build did not complete, so hyperglass did not start.")
+                raise typer.Exit(1)
+            run(workers)
         else:
             run(workers)
 
@@ -82,7 +83,7 @@ def _build_ui(timeout: int = typer.Option(180, help="Timeout in seconds")) -> No
     with echo._console.status(
         f"Starting new UI build with a {timeout} second timeout...", spinner="aesthetic"
     ):
-        _build_ui(timeout=120)
+        _build_ui(timeout=timeout)
 
 
 @cli.command(name="system-info")

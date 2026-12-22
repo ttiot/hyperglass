@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
 - The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree today, because each cache hit renews the entry to the full timeout. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
 
+### Fixed
+
+- HTTP devices use `verify_ssl`, `ssl_ca` and `ssl_client`. They were ignored, so a device with a private or self-signed certificate could not be queried.
+- A Redis password with characters such as `#`, `/` or `%` works, and `hyperglass settings` and the debug log no longer show the password.
+- `hyperglass start --build` starts the server after the build, and `hyperglass build-ui --timeout` uses its value.
+- The Compose file and the sample systemd unit restart Hyperglass after a failure.
+
 ## 3.0.0 - 2026-12-11
 
 Hyperglass 3.0.0 is the first stable release from the community project. It incorporates the Ultraglass 3.6.2 implementation through the staged migration in [#390](https://github.com/hyperglass-community/hyperglass/issues/390), and adds router support, structured results, configuration controls, onboarding and runtime recovery. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The image is `ghcr.io/hyperglass-community/hyperglass:3.0.0`, and the `latest` tag now points to it.

@@ -4,6 +4,7 @@
 import typing as t
 from pathlib import Path
 from ipaddress import ip_address
+from urllib.parse import quote
 
 # Third Party
 from pydantic import (
@@ -51,7 +52,8 @@ class HyperglassSettings(BaseSettings):
     redis_host: str = "localhost"
     redis_password: t.Optional[SecretStr] = None
     redis_db: int = 1
-    redis_dsn: RedisDsn = None
+    # Contains the password, so it stays out of the logged representation.
+    redis_dsn: RedisDsn = Field(None, repr=False)
     # Seconds the shared Redis connection pool waits to open a connection, and
     # to send or receive on one, before raising redis-py's TimeoutError (#570).
     redis_connect_timeout: RedisTimeout = 3
@@ -100,7 +102,10 @@ class HyperglassSettings(BaseSettings):
             )
         )
         for attr in params:
-            table.add_row(f"hyperglass_{attr}".upper(), Pretty(getattr(self, attr)))
+            value = getattr(self, attr)
+            if attr == "redis_dsn" and value is not None and value.password:
+                value = str(value).replace(f":{value.password}@", ":**********@", 1)
+            table.add_row(f"hyperglass_{attr}".upper(), Pretty(value))
 
         yield Panel.fit(table, title="hyperglass settings", border_style="subtle")
 
@@ -137,7 +142,9 @@ class HyperglassSettings(BaseSettings):
             dsn = "redis://{}/{!s}".format(host, db)
             password = info.data.get("redis_password")
             if password is not None:
-                dsn = "redis://:{}@{}/{!s}".format(password.get_secret_value(), host, db)
+                dsn = "redis://:{}@{}/{!s}".format(
+                    quote(password.get_secret_value(), safe=""), host, db
+                )
             return dsn
         return value
 

@@ -1,5 +1,8 @@
 """Validate `platform: http` devices."""
 
+# Standard Library
+import ssl
+
 # Third Party
 import pytest
 from pydantic import ValidationError
@@ -107,3 +110,38 @@ def test_http_client_base_url_ipv6(port, expected):
     client = device.http.create_client(device=device)
 
     assert str(client.base_url).rstrip("/") == expected
+
+
+def _tls_context(**http):
+    device = Device(**CONFIG, platform="http", http=http)
+    return device.http.create_client(device=device)._transport._pool._ssl_context
+
+
+def test_tls_verification_is_on_by_default():
+    context = _tls_context()
+    assert (context.verify_mode, context.check_hostname) == (ssl.CERT_REQUIRED, True)
+
+
+def test_verify_ssl_false_reaches_the_connection():
+    context = _tls_context(verify_ssl=False)
+    assert (context.verify_mode, context.check_hostname) == (ssl.CERT_NONE, False)
+
+
+def test_ssl_ca_reaches_the_connection():
+    # Third Party
+    import certifi
+
+    context = _tls_context(ssl_ca=certifi.where())
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.cert_store_stats()["x509_ca"] > 0
+
+
+def test_ssl_client_is_loaded(monkeypatch, tmp_path):
+    loaded = []
+    monkeypatch.setattr(
+        ssl.SSLContext, "load_cert_chain", lambda self, path, *_: loaded.append(path)
+    )
+    certificate = tmp_path / "client.pem"
+    certificate.touch()
+    _tls_context(ssl_client=str(certificate))
+    assert loaded == [str(certificate)]

@@ -1,6 +1,7 @@
 """Configuration models for hyperglass http client."""
 
 # Standard Library
+import ssl
 import typing as t
 from ipaddress import IPv6Address, ip_address
 
@@ -88,15 +89,25 @@ class HttpConfiguration(HyperglassModel):
             query_target=self.attribute_map.query_target or "query_target",
         )
 
+    def _ssl_context(self) -> ssl.SSLContext:
+        """Create the TLS context from `verify_ssl`, `ssl_ca` and `ssl_client`."""
+        if self.ssl_ca is not None:
+            context = ssl.create_default_context(cafile=str(self.ssl_ca))
+        else:
+            context = httpx.create_ssl_context()
+            if not self.verify_ssl:
+                context.check_hostname = False
+                context.verify_mode = ssl.CERT_NONE
+        if self.ssl_client is not None:
+            context.load_cert_chain(str(self.ssl_client))
+        return context
+
     def create_client(self, *, device: "Device") -> httpx.AsyncClient:
         """Create a pre-configured http client."""
 
-        # Use the CA certificates for SSL verification, if present.
-        verify = self.verify_ssl
-        if self.ssl_ca is not None:
-            verify = httpx.create_ssl_context(verify=str(self.ssl_ca))
-
-        transport_constructor = {"retries": self.retries}
+        # httpx ignores the client's `verify` and `cert` when it is given a transport, so the
+        # TLS settings go to the transport.
+        transport_constructor = {"retries": self.retries, "verify": self._ssl_context()}
 
         # Use `source` IP address as httpx transport's `local_address`, if defined.
         if self.source is not None:
@@ -120,17 +131,12 @@ class HttpConfiguration(HyperglassModel):
             base_url += f":{device.port!s}"
 
         parameters = {
-            "verify": verify,
             "transport": transport,
             "timeout": self.timeout,
             "follow_redirects": self.follow_redirects,
             "base_url": base_url,
             "headers": {"user-agent": f"hyperglass/{__version__}", **self.headers},
         }
-
-        # Use client certificate authentication, if defined.
-        if self.ssl_client is not None:
-            parameters["cert"] = str(self.ssl_client)
 
         # Use basic authentication, if defined.
         if self.basic_auth is not None:
