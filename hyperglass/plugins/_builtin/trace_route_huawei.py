@@ -41,8 +41,8 @@ class HuaweiTracerouteTable(TracerouteResult):
 
         _log.debug(f"Split into {len(lines)} lines")
 
-        # Pattern for normal hop: "1 172.24.165.197 1 ms"
-        hop_pattern = re.compile(r"^\s*(\d+)\s+(\S+)\s+(\d+(?:\.\d+)?)\s*ms\s*$")
+        # Pattern for normal hop: "1 172.24.165.197 1 ms", with an optional note such as "!N"
+        hop_pattern = re.compile(r"^\s*(\d+)\s+(\S+)\s+(\d+(?:\.\d+)?)\s*ms(?:\s.*)?$")
 
         # Pattern for timeout hop: "3  *"
         timeout_pattern = re.compile(r"^\s*(\d+)\s+\*\s*$")

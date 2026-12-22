@@ -274,25 +274,22 @@ class Formatter:
     def _juniper_bgp_aspath(self, target: str) -> str:
         """Convert from Cisco AS_PATH format to Juniper format."""
         query = str(target)
-        asns = re.findall(r"\d+", query)
-        was_modified = False
+        if "_" not in query:
+            # Already a Junos expression, such as `65000 .*`.
+            return query
 
-        if bool(re.match(r"^\_", query)):
-            # Replace `_65000` with `.* 65000`
-            asns.insert(0, r".*")
-            was_modified = True
-
-        if bool(re.match(r".*(\_)$", query)):
-            # Replace `65000_` with `65000 .*`
-            asns.append(r".*")
-            was_modified = True
-
-        if was_modified:
-            modified = " ".join(asns)
-            log.bind(original=target, modified=modified).debug("Modified target")
-            return modified
-
-        return query
+        if not re.fullmatch(r"[\^_]?[0-9]+(?:_[0-9]+)*[_$]?", query):
+            raise InputInvalid(
+                target=target, error="Junos supports '_' only in ASN sequences with ^, $, and _"
+            )
+        asns = re.findall(r"[0-9]+", query)
+        if not query.startswith("^"):
+            asns.insert(0, ".*")
+        if not query.endswith("$"):
+            asns.append(".*")
+        modified = " ".join(asns)
+        log.bind(original=target, modified=modified).debug("Modified target")
+        return modified
 
     def _bird_bgp_aspath(self, target: str) -> str:
         """Translate common Cisco ASN sequences without silently changing other regexes."""

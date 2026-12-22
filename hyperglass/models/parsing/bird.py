@@ -12,13 +12,27 @@ from hyperglass.models.data import BGPRouteTable
 
 ROUTE_HEADER = re.compile(
     r"^(?P<prefix>\S+)?\s+(?P<type>unicast|blackhole|unreachable|prohibit)\s+"
-    r"\[(?P<proto>\S+)\s+[^\]]*\]\s+(?P<best>\*)?\s*\((?P<pref>\d+)\)"
+    r"\[(?P<proto>\S+)\s+[^\]]*\]\s+(?P<best>\*)?\s*"
+    # The preference may carry the IGP metric to the next hop, `(100/20)` or `(100/?)`, or a
+    # stale or suppressed mark, `(100s)`.
+    r"\((?P<pref>\d+)[^)]*\)"
 )
 COMMUNITY = re.compile(r"\((\d+),\s*(\d+)\)")
 LARGE_COMMUNITY = re.compile(r"\((\d+),\s*(\d+),\s*(\d+)\)")
 # BIRD prints an extended community as `(rt, 65000, 1)`, `(ro, 192.0.2.1, 100)` or
 # `(generic, 0x43000000, 0x1)`.
 EXT_COMMUNITY = re.compile(r"\(([^,()]+),\s*([^,()]+),\s*([^,()]+)\)")
+# BIRD 3 names attributes as its filter language does.
+BIRD3_ATTRIBUTES = {
+    "bgp_path": "BGP.as_path",
+    "bgp_next_hop": "BGP.next_hop",
+    "bgp_med": "BGP.med",
+    "bgp_local_pref": "BGP.local_pref",
+    "bgp_community": "BGP.community",
+    "bgp_large_community": "BGP.large_community",
+    "bgp_ext_community": "BGP.ext_community",
+    "bgp_aggregator": "BGP.aggregator",
+}
 AGGREGATOR = re.compile(r"^(?P<rid>\S+)\s+AS(?P<asn>\S+)$")
 
 
@@ -44,6 +58,7 @@ def _new_route(prefix: str, match: t.Match) -> t.Dict[str, t.Any]:
 
 
 def _apply_attribute(route: t.Dict[str, t.Any], key: str, value: str) -> None:
+    key = BIRD3_ATTRIBUTES.get(key, key)
     if key == "BGP.as_path":
         route["as_path"] = parse_as_path(value)
         route["as_set_origin"] = as_path_ends_in_set(value)
@@ -80,7 +95,10 @@ def parse_bird_routes(output: str) -> t.List[t.Dict[str, t.Any]]:
             prefix = match.group("prefix") or prefix
             route = _new_route(prefix, match)
             routes.append(route)
-        elif route is not None and line.startswith("\t"):
+        elif not line.startswith("\t"):
+            # The attributes below an unrecognized header are not the previous route's.
+            route = None
+        elif route is not None:
             key, sep, value = line.strip().partition(":")
             if sep:
                 _apply_attribute(route, key, value.strip())

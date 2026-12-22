@@ -32,9 +32,9 @@ NO_RESULT: IPLookup = (None, None, None)
 
 
 def _parse_asn(text: str) -> t.Optional[int]:
-    """Read an ASN column, ignoring headers and malformed values."""
+    """Read an ASN column, ignoring headers, malformed values and AS 0 (no origin)."""
     try:
-        return int(text)
+        return int(text) or None
     except ValueError:
         return None
 
@@ -75,8 +75,15 @@ def parse_whois_response(raw: str) -> t.Dict[str, IPLookup]:
             cols = [c.strip() for c in line.split("|")]
             asn = _parse_asn(cols[0])
             address = cols[1] if len(cols) > 1 else None
-            prefix = (cols[2] or None) if len(cols) > 2 else None
-            _store_whois_row(out, asn, address, prefix, cols[-1])
+            prefix = cols[2] if len(cols) > 2 and cols[2] not in ("", "<nil>") else None
+            org = cols[-1]
+            if address and len(cols) > 5 and cols[4] == "IXP":
+                # An exchange LAN. The ASN column is empty, 0, or a member that announces
+                # the prefix, and the name is the exchange's, not that AS's.
+                asn = None
+                if not _is_ixp(None, org):
+                    org = f"{org} (IXP)"
+            _store_whois_row(out, asn, address, prefix, org)
         else:
             words = line.split()
             if len(words) < 3:
@@ -108,10 +115,12 @@ def _whois_blocking(
 ) -> t.Dict[str, IPLookup]:
     """Send one bulk WHOIS query to the configured server and parse the response.
 
-    Any connection error maps every query to `NO_RESULT`.
+    A query the server answered without data maps to `NO_RESULT`. A query it did not answer,
+    because of a connection error or a timeout, is left out, so callers don't cache it.
     """
     send_keys = [f"AS{q}" if q.isdigit() else q for q in queries]
     payload = "begin\n" + "\n".join(send_keys) + "\nend\n"
+    complete = True
     try:
         with socket.create_connection((host, port), timeout=timeout) as s:
             s.settimeout(timeout)
@@ -126,12 +135,15 @@ def _whois_blocking(
                     parts.append(chunk)
                     remaining -= len(chunk)
             except socket.timeout:
-                pass
+                complete = False
     except Exception as error:
         log.debug("bgp.tools WHOIS lookup failed: {}", error)
-        return dict.fromkeys(queries, NO_RESULT)
+        return {}
     raw = b"".join(parts).decode("utf-8", errors="replace")
-    return _map_whois_results(queries, parse_whois_response(raw))
+    mapped = _map_whois_results(queries, parse_whois_response(raw))
+    if complete:
+        return mapped
+    return {query: result for query, result in mapped.items() if result != NO_RESULT}
 
 
 def _is_ixp(asn: t.Optional[int], name: t.Optional[str]) -> bool:
@@ -222,7 +234,8 @@ class IPEnrichmentService:
             _whois_blocking, [ip_str], config.whois_host, config.whois_port, config.whois_timeout
         )
         result = resp_map.get(ip_str, NO_RESULT)
-        self._cache_ip(ip_str, result)
+        if ip_str in resp_map:
+            self._cache_ip(ip_str, result)
         return result
 
     async def _query_bgp_tools_bulk(self, queries: t.List[str]) -> t.Dict[str, IPLookup]:
@@ -269,7 +282,8 @@ class IPEnrichmentService:
             for ip in query_ips:
                 asn, asn_name, prefix = bulk.get(ip, (None, None, None))
                 lookups[ip] = (asn, asn_name, prefix)
-                self._cache_ip(ip, lookups[ip])
+                if ip in bulk:
+                    self._cache_ip(ip, lookups[ip])
 
         for ip, (asn, asn_name, prefix) in lookups.items():
             results[ip] = self._ip_info_from_lookup(ip, asn, asn_name, prefix)
