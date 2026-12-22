@@ -1,6 +1,5 @@
 import { CloseButton, Dialog, IconButton, Popover, Portal } from '@chakra-ui/react';
 import { forwardRef } from 'react';
-import { useFormContext } from 'react-hook-form';
 import { Else, If, Then } from 'react-if';
 import { useShallow } from 'zustand/react/shallow';
 import { ResolvedTarget } from '~/components';
@@ -110,24 +109,18 @@ const DSubmitButton = (props: ResponsiveSubmitButtonProps): JSX.Element => {
 export const SubmitButton = (props: SubmitButtonProps): JSX.Element => {
   const isMobile = useMobile();
   const loading = useFormState(s => s.loading);
-  const {
-    resolvedIsOpen,
-    resolvedClose,
-    reset: resetForm,
-  } = useFormState(
-    useShallow(({ resolvedIsOpen, resolvedClose, reset }) => ({
+  const { resolvedIsOpen, resolvedClose, setLoading } = useFormState(
+    useShallow(({ resolvedIsOpen, resolvedClose, setLoading }) => ({
       resolvedIsOpen,
       resolvedClose,
-      reset,
+      setLoading,
     })),
   );
 
-  const { reset } = useFormContext();
-
-  async function handleClose() {
-    reset();
-    resetForm();
+  // Keep the form, so the visitor can correct the hostname and submit again.
+  function handleClose() {
     resolvedClose();
+    setLoading(false);
   }
 
   return (

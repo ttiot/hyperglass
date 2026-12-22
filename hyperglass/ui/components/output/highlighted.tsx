@@ -2,7 +2,6 @@ import { Badge } from '@chakra-ui/react';
 import type React from 'react';
 import { memo } from 'react';
 import isEqual from 'react-fast-compare';
-import replace from 'react-string-replace';
 import { Tooltip } from '~/elements';
 
 import type { Highlight as HighlightConfig } from '~/types';
@@ -37,25 +36,58 @@ const Highlight = (props: HighlightProps): JSX.Element => {
   );
 };
 
+/**
+ * Compile a configured pattern, or return `null` if this browser does not accept it: the
+ * backend can't check JavaScript's syntax, which differs from Python's.
+ */
+function compile(pattern: string): RegExp | null {
+  try {
+    return new RegExp(pattern, 'gm');
+  } catch (error) {
+    console.error(`Invalid 'web.highlight' pattern '${pattern}'`, error);
+    return null;
+  }
+}
+
+/** Highlight each match of a pattern in text, whatever groups the pattern has. */
+function highlight(
+  text: string,
+  config: HighlightConfig,
+  regex: RegExp,
+  part: number,
+): React.ReactNode[] {
+  const result: React.ReactNode[] = [];
+  let end = 0;
+  for (const match of text.matchAll(regex)) {
+    if (match[0] === '') {
+      continue;
+    }
+    result.push(
+      text.slice(end, match.index),
+      <Highlight
+        key={`${config.pattern}-${part}-${match.index}`}
+        label={config.label}
+        colorScheme={config.color}
+      >
+        {match[0]}
+      </Highlight>,
+    );
+    end = match.index + match[0].length;
+  }
+  return [...result, text.slice(end)];
+}
+
 const _Highlighted = (props: HighlightedProps): JSX.Element => {
   const { patterns, children } = props;
-  let result: React.ReactNode[] = [];
-  let times: number = 0;
+  let result: React.ReactNode[] = [children];
 
-  if (patterns.length === 0) {
-    result = [children];
-  } else {
-    for (const config of patterns) {
-      let toReplace: string | React.ReactNode[] = children;
-      if (times !== 0) {
-        toReplace = result;
-      }
-      result = replace(toReplace, new RegExp(`(${config.pattern})`, 'gm'), (m, i) => (
-        <Highlight key={`${m + i}`} label={config.label} colorScheme={config.color}>
-          {m}
-        </Highlight>
-      ));
-      times++;
+  for (const config of patterns) {
+    const regex = compile(config.pattern);
+    if (regex !== null) {
+      // Text that an earlier pattern highlighted is left as it is.
+      result = result.flatMap((part, index) =>
+        typeof part === 'string' ? highlight(part, config, regex, index) : [part],
+      );
     }
   }
 

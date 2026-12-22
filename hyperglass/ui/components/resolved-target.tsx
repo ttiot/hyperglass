@@ -1,4 +1,4 @@
-import { Button, Stack, Text, VStack } from '@chakra-ui/react';
+import { Button, Spinner, Stack, Text, VStack } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
@@ -66,6 +66,8 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
     () => (!isError4 || !isError6) && (answer4 || answer6),
     [answer4, answer6, isError4, isError6],
   );
+  // One family can answer before the other: only both can tell that there is no address.
+  const isLoading = isLoading4 || isLoading6;
   const showA = useMemo(() => !isLoading4 && !isError4 && answer4, [isLoading4, isError4, answer4]);
   const showAAAA = useMemo(
     () => !isLoading6 && !isError6 && answer6,
@@ -112,7 +114,8 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
             <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
           </Button>
         )}
-        {!hasAnswer && (
+        {!hasAnswer && isLoading && <Spinner alignSelf="center" color={color} />}
+        {!hasAnswer && !isLoading && (
           <>
             <Text fontSize="sm" textAlign="center" color={errorColor}>
               {errorStart}

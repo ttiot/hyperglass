@@ -75,6 +75,34 @@ describe('isFQDN - determine if a string is an FQDN pattern', () => {
   it('is a longer FQDN and should be true', () => {
     expect(isFQDN('one.two.three.four.five.example.com')).toBe(true);
   });
+  it.each([
+    'example.network',
+    'www.example.digital',
+    'x.com',
+    't.co',
+    'example.com.',
+    'xn--e1afmkfd.xn--p1ai',
+    'WWW.Example.COM',
+    '_dmarc.example.com',
+  ])('%s is an FQDN', value => {
+    expect(isFQDN(value)).toBe(true);
+  });
+  it.each([
+    '192.0.2.1',
+    '192.0.2.0/24',
+    '2001:db8::1',
+    '65000:1',
+    '_65000_',
+    '65000.*',
+    '1.1',
+    'example..com',
+    '-a.example.com',
+    'https://example.com',
+    `${'a'.repeat(64)}.com`,
+    '',
+  ])('%s is not an FQDN', value => {
+    expect(isFQDN(value)).toBe(false);
+  });
   it('is an array of FQDNs and should be true', () => {
     expect(isFQDN(['www.example.com'])).toBe(true);
   });

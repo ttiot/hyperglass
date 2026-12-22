@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
 - The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree today, because each cache hit renews the entry to the full timeout. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
 
+### Fixed
+
+- The form resolves hostnames with a long or internationalized top-level domain, such as `example.network`, a one-letter label, such as `x.com`, or a final dot.
+- A query type group chosen for one location no longer hides every query type of a location without that group.
+- The hostname window shows a spinner until the lookups end, instead of an error, and closing it keeps the form.
+- `web.highlight` patterns with capturing groups no longer corrupt the output, and one that JavaScript does not accept no longer breaks the page.
+
 ## 3.0.0 - 2026-12-11
 
 Hyperglass 3.0.0 is the first stable release from the community project. It incorporates the Ultraglass 3.6.2 implementation through the staged migration in [#390](https://github.com/hyperglass-community/hyperglass/issues/390), and adds router support, structured results, configuration controls, onboarding and runtime recovery. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The image is `ghcr.io/hyperglass-community/hyperglass:3.0.0`, and the `latest` tag now points to it.

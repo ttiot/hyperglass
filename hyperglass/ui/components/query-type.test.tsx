@@ -238,4 +238,16 @@ describe('QueryType', () => {
     };
     expect(border(invalid.container)).not.toBe(border(valid.container));
   });
+
+  it('drops the group filter when the new locations do not have the group', async () => {
+    setFiltered(directives([['Routing'], ['Routing']]), ['Routing']);
+    renderQueryType();
+    await openMenu();
+    await chooseGroup('Routing');
+    expect(optionLabels(await openMenu())).toHaveLength(2);
+
+    setFiltered(directives());
+
+    await waitFor(() => expect(optionLabels(document.body)).toHaveLength(5));
+  });
 });
