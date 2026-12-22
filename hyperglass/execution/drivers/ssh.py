@@ -1,7 +1,8 @@
 """Common Classes or Utilities for SSH Drivers."""
 
 # Standard Library
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable, Iterator, ContextManager
+from contextlib import contextmanager
 
 # Project
 from hyperglass.log import log
@@ -22,14 +23,15 @@ if TYPE_CHECKING:
 class SSHConnection(Connection):
     """Base class for SSH drivers."""
 
-    def setup_proxy(self) -> "SSHTunnelForwarder":
-        """Return a preconfigured sshtunnel.SSHTunnelForwarder instance."""
+    def setup_proxy(self) -> Callable[[], ContextManager["SSHTunnelForwarder"]]:
+        """Return a context manager that runs the device's SSH tunnel."""
 
         proxy = self.device.proxy
         params = use_state("params")
 
-        def opener():
-            """Set up an SSH tunnel according to a device's configuration."""
+        @contextmanager
+        def opener() -> Iterator["SSHTunnelForwarder"]:
+            """Start an SSH tunnel according to a device's configuration, then stop it."""
             tunnel_kwargs = {
                 "ssh_username": proxy.credential.username,
                 "remote_bind_address": (self.device._target, self.device.port),
@@ -57,15 +59,21 @@ class SSHConnection(Connection):
                 # Only the configured credential: no SSH agent or ~/.ssh/config keys (#418).
                 tunnel_kwargs["allow_agent"] = False
                 tunnel_kwargs["ssh_config_file"] = None
+            tunnel = None
             try:
                 tunnel = open_tunnel(
                     ssh_address_or_host=proxy._target, ssh_port=proxy.port, **tunnel_kwargs
                 )
                 if proxy.ssh_legacy_algorithms:
                     tunnel.transport_class = LegacyTransport
-                return tunnel
+                # `open_tunnel` only builds the tunnel. It connects to the proxy here, so
+                # this is where a proxy that is down or refuses the login fails.
+                tunnel.start()
 
             except BaseSSHTunnelForwarderError as scrape_proxy_error:
+                if tunnel is not None and tunnel.is_active:
+                    # The proxy accepted the session, but the device is unreachable from it.
+                    tunnel.stop()
                 # A proxy has no name: its address identifies it.
                 log.bind(device=self.device.name, proxy=proxy._target).error(
                     "Failed to connect to device via proxy"
@@ -73,5 +81,11 @@ class SSHConnection(Connection):
                 raise ScrapeError(
                     error=scrape_proxy_error, device=self.device
                 ) from scrape_proxy_error
+
+            # Outside the `try` above: an error of the device session is not the proxy's.
+            try:
+                yield tunnel
+            finally:
+                tunnel.stop()
 
         return opener
