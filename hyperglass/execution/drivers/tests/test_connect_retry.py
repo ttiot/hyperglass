@@ -10,7 +10,7 @@ from netmiko import NetMikoTimeoutException, NetMikoAuthenticationException
 from paramiko.ssh_exception import SSHException
 
 # Project
-from hyperglass.exceptions.public import AuthError, DeviceTimeout
+from hyperglass.exceptions.public import AuthError, ScrapeError, DeviceTimeout
 from hyperglass.execution.drivers import ssh_netmiko
 
 PARAMS = SimpleNamespace(request_timeout=90, logging=SimpleNamespace(session_log=False))
@@ -163,7 +163,7 @@ async def test_auth_and_timeout_errors_are_not_retried(driver):
 async def test_command_failure_is_not_retried(driver):
     run = driver([None, None])
     run.session.send_command.side_effect = ConnectionResetError(104, "Connection reset by peer")
-    with pytest.raises(ConnectionResetError):
+    with pytest.raises(ScrapeError):
         await run.connection.collect()
     assert run.handler.call_count == 1
     run.session.send_command.assert_called_once()

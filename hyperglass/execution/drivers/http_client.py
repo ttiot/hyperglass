@@ -114,4 +114,8 @@ class HttpClient(Connection):
                 if error.response.status_code == 401:
                     raise AuthError(error=error, device=self.device) from error
                 raise RestError(error=error, device=self.device) from error
+
+            except httpx.RequestError as error:
+                # No answer: connection refused, TLS failure, name that does not resolve.
+                raise RestError(error=error, device=self.device) from error
             return responses

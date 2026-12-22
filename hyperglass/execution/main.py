@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .drivers import Connection
 
 # Local
+from .pool import session_context
 from .drivers import HttpClient, NetmikoConnection
 
 
@@ -52,7 +53,7 @@ async def _collect(driver: "Connection", query: "Query", timeout: int) -> tuple:
         async with deadline:
             if query.device.proxy:
                 proxy = driver.setup_proxy()
-                with proxy() as tunnel:
+                async with session_context(proxy()) as tunnel:
                     response = await driver.collect(tunnel.local_bind_host, tunnel.local_bind_port)
             else:
                 response = await driver.collect()

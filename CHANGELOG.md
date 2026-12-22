@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - A query through an SSH proxy whose tunnel fails to open ends in a connection error. The error handler did not cover the moment the tunnel connects, and read `proxy.name`, which a proxy does not have, so the query ended in the general error message instead, and the log had no `Failed to connect to device via proxy` line. The log line now names the proxy's address. ([#850](https://github.com/hyperglass-community/hyperglass/issues/850))
+- A device or an SSH proxy that stops answering no longer blocks other requests. Proxy tunnels opened on the event loop, and device sessions shared a thread pool with Redis and the health check.
+- A device session that breaks after login, and an HTTP device that refuses the connection, end in a connection error instead of a bare HTTP 500.
 
 ## 3.0.0 - 2026-12-11
 

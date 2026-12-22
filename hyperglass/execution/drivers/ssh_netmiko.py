@@ -20,17 +20,18 @@ from netmiko import (  # type: ignore
     NetMikoTimeoutException,
     NetMikoAuthenticationException,
 )
-from netmiko.exceptions import ReadTimeout
+from netmiko.exceptions import ReadTimeout, NetmikoBaseException
 from netmiko.ssh_dispatcher import platforms, ssh_dispatcher  # type: ignore
 
 # Project
 from hyperglass.log import log
 from hyperglass.state import use_state
 from hyperglass.constants import MIKROTIK_PLATFORMS
-from hyperglass.exceptions.public import AuthError, DeviceTimeout, ResponseEmpty
+from hyperglass.exceptions.public import AuthError, ScrapeError, DeviceTimeout, ResponseEmpty
 
 # Local
 from .ssh import SSHConnection
+from ..pool import run_session
 from ._common import command_error
 from ._legacy_ssh import legacy_session_class, needs_legacy_algorithms
 
@@ -171,6 +172,9 @@ def open_session(
         session._open()
     return session
 
+
+# What ends a session other than a timeout or a refused login.
+SESSION_ERRORS = (NetmikoBaseException, paramiko.SSHException, EOFError, OSError)
 
 # What paramiko and cryptography raise for a key file that does not load.
 KEY_LOAD_ERRORS = (
@@ -340,10 +344,6 @@ class NetmikoConnection(SSHConnection):
 
         driver_kwargs.update(auth_args(self.device, legacy))
 
-        # Run blocking netmiko operations in thread executor to prevent blocking the event loop
-        # Standard Library
-        import asyncio
-
         def _netmiko_connect():
             """Execute blocking netmiko operations in a separate thread."""
             try:
@@ -371,9 +371,12 @@ class NetmikoConnection(SSHConnection):
             except NetMikoAuthenticationException as auth_error:
                 raise AuthError(error=auth_error, device=self.device) from auth_error
 
-        # Execute blocking netmiko operations in thread pool.
-        loop = asyncio.get_event_loop()
-        responses = await loop.run_in_executor(None, _netmiko_connect)
+            except SESSION_ERRORS as session_error:
+                # The device closed the session, or its prompt or output was not understood.
+                _log.bind(error=repr(session_error)).error("Device session failed")
+                raise ScrapeError(error=session_error, device=self.device) from session_error
+
+        responses = await run_session(_netmiko_connect)
 
         if not responses:
             raise ResponseEmpty(query=self.query_data)
