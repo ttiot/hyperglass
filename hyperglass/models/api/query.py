@@ -17,6 +17,7 @@ from hyperglass.log import log
 from hyperglass.util import snake_to_camel, repr_from_attrs
 from hyperglass.state import use_state
 from hyperglass.plugins import InputPluginManager
+from hyperglass.constants import SHELL_PLATFORMS
 from hyperglass.exceptions.public import (
     InputInvalid,
     TooManyTargets,
@@ -194,7 +195,9 @@ class Query(BaseModel):
         self.query_target = self.directive.normalize_target(self.query_target)
 
         try:
-            self.directive.validate_variables(self.query_variables)
+            self.directive.validate_variables(
+                self.query_variables, quoted=self.device.platform in SHELL_PLATFORMS
+            )
             self.validate_query_target()
         except InputValidationError as err:
             raise InputInvalid(**err.kwargs) from err

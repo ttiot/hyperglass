@@ -1,7 +1,8 @@
 import type { DirectiveVariable } from '~/types';
 
-// A whole number in the one spelling the server accepts: ASCII digits, no leading zeros.
-const INTEGER = /^-?(?:0|[1-9][0-9]{0,17})$/;
+// A whole number in the one spelling the server accepts: ASCII digits, no leading zeros,
+// no `-0`.
+const INTEGER = /^(?:0|-?[1-9][0-9]{0,17})$/;
 
 /** Whether the user types a variable's value, instead of picking it from a list. */
 export function isFreeVariable(variable: DirectiveVariable): boolean {

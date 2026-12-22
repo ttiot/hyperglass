@@ -1,21 +1,26 @@
 import { Input } from '@chakra-ui/react';
 import { useFormContext } from 'react-hook-form';
 import { Select } from '~/components';
+import type { SelectOnChange } from '~/components/select';
 import { isSingleValue } from '~/components/select';
 import { useFormState } from '~/hooks';
+import type { DirectiveVariable, SingleOption } from '~/types';
 import { isFreeVariable } from '~/util';
 import { inputStyle } from './query-target';
-
-import type { SelectOnChange } from '~/components/select';
-import type { DirectiveVariable, SingleOption } from '~/types';
 
 interface QueryVariableProps {
   variable: DirectiveVariable;
   onChange(id: string, value: string | null): void;
 }
 
-/** The range of a number variable, such as `1 – 65535`, shown while the field is empty. */
-function rangeHint(variable: DirectiveVariable): string | undefined {
+/**
+ * What to type, shown while the field is empty: the configured description, or the range of
+ * a number variable, such as `1 – 65535`.
+ */
+function valueHint(variable: DirectiveVariable): string | undefined {
+  if (variable.description) {
+    return variable.description;
+  }
   if (variable.type !== 'int') {
     return undefined;
   }
@@ -41,12 +46,12 @@ export const QueryVariable = (props: QueryVariableProps): JSX.Element => {
         name={`queryVariables.${variable.id}`}
         value={selected ?? ''}
         // A text input with a numeric keypad: a number input accepts `1e3` and steps
-        // on scroll.
-        inputMode={variable.type === 'int' ? 'numeric' : 'text'}
+        // on scroll. The iOS keypad has no minus key, so not for a negative range.
+        inputMode={variable.type === 'int' && (variable.min ?? 0) >= 0 ? 'numeric' : 'text'}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder={rangeHint(variable)}
+        placeholder={valueHint(variable)}
         aria-required={variable.required}
         // The form reports a missing or invalid value under the variable's ID.
         aria-invalid={variable.id in errors}

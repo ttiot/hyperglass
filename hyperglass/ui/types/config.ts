@@ -17,6 +17,7 @@ export type DirectiveVariableType = 'select' | 'int' | 'text';
 export type DirectiveVariable = {
   id: string;
   name: string;
+  description?: string | null;
   required: boolean;
   type?: DirectiveVariableType;
   min?: number | null;

@@ -35,7 +35,7 @@ The deployment may restrict target formats or networks. A rejected target means 
 
 ### Submit the query
 
-Some query types show additional select fields. Select only the options you need; fields marked as required must have a value.
+Some query types show additional fields: a list to select from, or a field for a number or a word. Fill in only the fields you need; fields marked as required must have a value. An empty number or text field can show the range or format it expects.
 
 Select **Submit** to run the query. The page shows the response when the device finishes, or an error message when the query cannot complete.
 
@@ -50,7 +50,7 @@ A link can fill in the form, for example from a ticket, a monitoring tool or doc
 | `location`       | A location's device ID. Repeat it to select several locations.                                                        |
 | `type`           | A query type's directive ID, or its name as the form shows it, such as `BGP Route`.                                   |
 | `target`         | The query target. For a query type with a list of targets, one of the listed values. Repeat it to fill several targets for a query type that takes several; for any other query type only the first is used. |
-| `var.<variable>` | The value of a directive variable, by the variable's ID, such as `var.vrf=default`. Use one of the variable's values. |
+| `var.<variable>` | The value of a directive variable, by the variable's ID, such as `var.vrf=default`. Use one of the variable's values, a number in its range, or text in the format it expects. |
 
 ```text
 https://lg.example.net/?location=router_one&location=router_two&type=BGP+Route&target=2001:db8::/32
@@ -60,7 +60,7 @@ A device ID is made from the device's `name` in `devices.yaml`: characters other
 
 The link only fills in the form; the query runs when you select **Submit**. A required greeting must still be acknowledged, and a hostname target is still resolved first.
 
-Values that the deployment doesn't offer are left out without a message: an unknown location, a query type that the selected locations don't share, a target that isn't one of the listed values or that contains control characters or line breaks, or an unknown variable or value. The query type is only filled in when at least one location is valid, and the target and variables only when the query type is. When the selected locations have only one query type in common, the form chooses it; a link without `type` then fills in the target and variables for it, and a link with a different `type` doesn't.
+Values that the deployment doesn't offer are left out without a message: an unknown location, a query type that the selected locations don't share, a target that isn't one of the listed values or that contains control characters or line breaks, an unknown variable, or a variable's value that isn't in its list or range. A text variable is filled in when it is one word, and the server checks its format when you select **Submit**. The query type is only filled in when at least one location is valid, and the target and variables only when the query type is. When the selected locations have only one query type in common, the form chooses it; a link without `type` then fills in the target and variables for it, and a link with a different `type` doesn't.
 
 With locations from different vendors, the query type can be given by its name or by any selected location's directive ID for it.
 

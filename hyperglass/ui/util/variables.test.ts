@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isFreeVariable, variableOffers } from './variables';
-
 import type { DirectiveVariable } from '~/types';
+import { isFreeVariable, variableOffers } from './variables';
 
 const base = { id: 'v', name: 'V', required: false, options: [] };
 const select: DirectiveVariable = {
@@ -44,6 +43,7 @@ describe('variableOffers', () => {
   it('is not negative unless the minimum says so', () => {
     expect(variableOffers({ ...base, type: 'int' }, '0')).toBe(true);
     expect(variableOffers({ ...base, type: 'int' }, '-1')).toBe(false);
+    expect(variableOffers({ ...base, type: 'int' }, '-0')).toBe(false);
     expect(variableOffers({ ...base, type: 'int', min: -10, max: null }, '-10')).toBe(true);
     expect(variableOffers({ ...base, type: 'int', min: -10, max: null }, '-11')).toBe(false);
   });

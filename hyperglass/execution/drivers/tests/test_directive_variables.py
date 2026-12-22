@@ -150,7 +150,14 @@ def test_device_attrs_skip_variables_only():
 # Free-form variables: a whole number in a range, or one word that matches a pattern.
 
 TYPED = {
-    "port": {"name": "Port", "command": " ", "type": "int", "min": 1, "max": 65535},
+    "port": {
+        "name": "Port",
+        "description": "TCP port",
+        "command": " ",
+        "type": "int",
+        "min": 1,
+        "max": 65535,
+    },
     "iface": {"command": " -I ", "pattern": r"eth[0-9]{1,2}"},
 }
 
@@ -178,6 +185,10 @@ def _error(directive: Directive, value: str) -> str:
         {"type": "int", "min": 5, "max": 4},
         {"type": "float"},
         {"pattern": "("},
+        {"type": "int", "max_length": 5},
+        {"items": [{"name": "a"}], "max_length": 5},
+        {"pattern": "a", "max_length": 0},
+        {"pattern": "a", "max_length": 256},
     ),
 )
 def test_variable_needs_exactly_one_value_source(variable):
@@ -198,6 +209,7 @@ def test_integer_accepts_numbers_in_range(value):
         ("-1", "'{name}' must be from 1 to 65535"),
         ("", "'{name}' must be a whole number"),
         ("0443", "'{name}' must be a whole number"),
+        ("-0", "'{name}' must be a whole number"),
         ("+443", "'{name}' must be a whole number"),
         ("4 43", "'{name}' must be a whole number"),
         ("443\n", "'{name}' must be a whole number"),
@@ -215,6 +227,9 @@ def test_integer_rejects_everything_else(value, error):
 def test_integer_is_not_negative_unless_min_says_so():
     assert _typed(type="int").variables["v"].min == 0
     assert _error(_typed(type="int"), "-1") == "'{name}' must be at least 0"
+    # Not a second spelling of 0, whatever the range.
+    assert _error(_typed(type="int"), "-0") == "'{name}' must be a whole number"
+    assert _error(_typed(type="int", min=-10), "-0") == "'{name}' must be a whole number"
     _typed(type="int").validate_variables({"v": "0"})
     _typed(type="int", min=-10).validate_variables({"v": "-10"})
     assert _error(_typed(type="int", min=-10), "-11") == "'{name}' must be at least -10"
@@ -239,13 +254,34 @@ def test_pattern_accepts_a_full_match(value):
         (r"[\s\S]+", "eth0 x"),
         # Not an option.
         (r".+", "-oProxyCommand=id"),
-        (r".+", "x" * 256),
+        (r".+", "x" * 65),
     ),
 )
 def test_pattern_rejects_everything_else(pattern, value):
     assert _error(_typed(pattern=pattern), value) == (
         "'{value}' is not an allowed value for '{name}'"
     )
+
+
+def test_pattern_length_limit():
+    """64 characters by default, and up to 255 when the variable says so."""
+    _typed(pattern=r"x+").validate_variables({"v": "x" * 64})
+    _typed(pattern=r"x+", max_length=255).validate_variables({"v": "x" * 255})
+    _error(_typed(pattern=r"x+", max_length=5), "x" * 6)
+
+
+@pytest.mark.parametrize("char", ";|&<>$`\\\"'()[]{}")
+def test_command_syntax_is_refused_unless_quoted(char):
+    """Without a shell, the value is not quoted: `ether1;/export` is two RouterOS commands."""
+    directive = _typed(pattern=r"\S+")
+    value = f"ether1{char}/export"
+    _error(directive, value)
+    directive.validate_variables({"v": value}, quoted=True)
+
+
+def test_command_syntax_in_a_configured_choice_is_allowed():
+    """The operator wrote the choice, so it is trusted."""
+    _typed(items=[{"name": "a", "value": "a;b"}]).validate_variables({"v": "a;b"})
 
 
 def test_required_free_variable():
@@ -263,6 +299,7 @@ def test_frontend_exports_the_variable_type():
     assert exported["port"] == {
         "id": "port",
         "name": "Port",
+        "description": "TCP port",
         "required": False,
         "type": "int",
         "min": 1,
@@ -270,6 +307,7 @@ def test_frontend_exports_the_variable_type():
         "options": [],
     }
     assert exported["iface"]["type"] == "text"
+    assert exported["iface"]["description"] is None
     # The pattern is validated by the server and not sent to the browser.
     assert "pattern" not in exported["iface"]
     assert exported["group"]["type"] == "select"
@@ -296,6 +334,14 @@ def typed_directives():
                 "variables": {"iface": TYPED["iface"]},
             }
         },
+        {
+            "ping_any": {
+                "name": "Ping Any",
+                "field": {"description": "IP address"},
+                "rules": [{"condition": "0.0.0.0/0", "command": "ping{iface} {target}"}],
+                "variables": {"iface": {"command": " -I ", "pattern": r"\S+"}},
+            }
+        },
     ]
 
 
@@ -307,7 +353,7 @@ def typed_devices():
             "address": "127.0.0.1",
             "credential": {"username": "", "password": ""},
             "platform": platform,
-            "directives": ["nc_tcp", "ping_if"],
+            "directives": ["nc_tcp", "ping_if", "ping_any"],
         }
         for platform in ("juniper", "linux_ssh")
     ]
@@ -360,6 +406,16 @@ def test_free_values_on_a_platform_without_a_shell():
 def test_free_values_cannot_add_arguments_or_commands(platform, query_type, variables):
     with pytest.raises(InputInvalid):
         _typed_commands(platform, query_type, **variables)
+
+
+@pytest.mark.usefixtures("typed_state")
+def test_wide_pattern_cannot_add_a_command():
+    """The value is quoted where a shell parses the command, and refused elsewhere."""
+    assert _typed_commands("linux_ssh", "ping_any", iface="eth0;id") == [
+        "ping -I 'eth0;id' 192.0.2.1"
+    ]
+    with pytest.raises(InputInvalid):
+        _typed_commands("juniper", "ping_any", iface="eth0;id")
 
 
 @pytest.mark.usefixtures("typed_state")

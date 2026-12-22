@@ -147,7 +147,7 @@ class Construct:
         # The directive has validated each value: a configured choice, a whole number, or
         # one word that matches the variable's pattern. Quote them where a shell parses the
         # command. Elsewhere they are inserted as they are, which is why a free value
-        # cannot contain whitespace or control characters.
+        # cannot contain whitespace, control characters or command syntax there.
         selected = getattr(self.query, "query_variables", None) or {}
         if self.device.platform in SHELL_PLATFORMS:
             # Built-in and custom templates are split the same way, which keeps trusted
