@@ -86,6 +86,11 @@ class Messages(HyperglassModel):
         title="Device Command Error",
         description="Displayed when the device rejects a command or its syntax.",
     )
+    device_busy: str = Field(
+        "{device_name} is busy with other queries. Please try again in a moment.",
+        title="Device Busy",
+        description="Displayed when a device already has as many sessions as `max_device_sessions` or its own `max_sessions` allows, and none ended in time. `{device_name}` may be used to display the device in question.",
+    )
     no_response: str = Field(
         "No response.",
         title="No Response",

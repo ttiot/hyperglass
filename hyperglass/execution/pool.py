@@ -6,6 +6,9 @@ import asyncio
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
+# Local
+from .sessions import current_slot
+
 T = t.TypeVar("T")
 
 # Sessions one worker process runs at once. Others wait, within their request timeout.
@@ -18,7 +21,12 @@ _executor = ThreadPoolExecutor(max_workers=MAX_SESSIONS, thread_name_prefix="dev
 
 async def run_session(function: t.Callable[..., T], *args: t.Any) -> T:
     """Run a blocking device or proxy operation without blocking the event loop."""
-    return await asyncio.get_running_loop().run_in_executor(_executor, function, *args)
+    future = _executor.submit(function, *args)
+    slot = current_slot.get()
+    if slot is not None:
+        # The thread can outlive this request, so it keeps the device's session slot itself.
+        slot.track(future)
+    return await asyncio.wrap_future(future)
 
 
 @asynccontextmanager

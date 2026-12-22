@@ -131,6 +131,9 @@ class Device(HyperglassModelWithId, extra="allow"):
     # Retries when the device drops a new SSH session before login, for example a
     # session rate limit. Unset uses the platform default: 3 on cisco_xr, else 0.
     connect_retries: t.Optional[int] = Field(None, ge=0, le=10)
+    # Most sessions Hyperglass opens on this device at once, across all workers. Unset uses
+    # `max_device_sessions` of the config file.
+    max_sessions: t.Optional[int] = Field(None, ge=1)
     # Also offer the SHA-1 key exchange and `ssh-rsa` signatures that paramiko 5
     # removed, for SSH devices that offer nothing newer, such as IOS 15 (#418).
     ssh_legacy_algorithms: bool = False

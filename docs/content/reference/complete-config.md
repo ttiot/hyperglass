@@ -98,6 +98,21 @@ query_limit:
 
 ---
 
+## Device Session Limit
+
+Limits how many sessions Hyperglass has open on one device at once, across all workers. A device's `max_sessions` overrides it. See [Device Session Limit](../install/query-limit.md#device-session-limit).
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `max_device_sessions` | Integer | No limit | Most sessions open at once on each device. A query that finds none free waits, then gets HTTP 503. |
+
+#### Example: Device Session Limit
+```yaml title="config.yaml"
+max_device_sessions: 3
+```
+
+---
+
 ## Share Snapshots
 
 Lets visitors copy a cached query result into a snapshot that anyone with its link can read until it expires. Off by default. See [Share Snapshots](../configure/config/share.md).
@@ -295,6 +310,7 @@ Customize error messages and user-facing text shown in the UI and API responses.
 | `messages.not_found` | String | `{type} '{name}' not found.` | Shown when configuration object doesn't exist. |
 | `messages.request_timeout` | String | `Request timed out.` | Shown when request exceeds timeout limit. |
 | `messages.connection_error` | String | `Error connecting to {device_name}: {error}` | Shown for device connection failures. |
+| `messages.device_busy` | String | `{device_name} is busy with other queries. Please try again in a moment.` | Shown when a device has as many sessions as its [limit](../install/query-limit.md#device-session-limit) allows. |
 | `messages.authentication_error` | String | `Authentication error occurred.` | Shown for device authentication failures. |
 | `messages.no_response` | String | `No response.` | Deprecated. Accepted but not displayed. Setting it logs a warning at startup. No removal release is scheduled. |
 | `messages.no_output` | String | `The query completed, but no matching results were found.` | Shown for successful queries with empty results. |
