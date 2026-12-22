@@ -6,7 +6,7 @@ Hyperglass writes logs to a file and can also send them to syslog. It can also s
 | :-------------------- | :------ | :------------ | :---------- |
 | `logging.directory`   | String  | /tmp          | Existing directory where Hyperglass writes its log file. |
 | `logging.format`      | String  | text          | Log format, must be `text` or `json`. `text` writes `hyperglass.log`, `json` writes `hyperglass.log.json`. |
-| `logging.max_size`    | String  | 50MB          | Log file size at which Hyperglass rotates the file and starts a new one. |
+| `logging.max_size`    | String  | 50MB          | Log file size at which Hyperglass rotates the file to `hyperglass.<time>.log` and starts a new one. Every worker process writes to the same file. |
 | `logging.session_log` | Boolean | false         | Write every SSH session, with each command and its output, to `<directory>/<device id>-<YYYYMMDD>.log`. Netmiko redacts the device password and secret. |
 
 ### SSH session logs

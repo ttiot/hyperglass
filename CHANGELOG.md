@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Two devices whose names give the same id, such as `Paris (1)` and `Paris 1`, stop startup with an error. Every query for the second ran on the first.
 - An unknown option in a device's `directives`, such as `builtin: false` for `builtins: false`, stops startup with an error. It was ignored, which left the built-in directives enabled. Unknown directive ids, built-in names and plugin files are logged as warnings.
 - A device or proxy hostname that does not resolve at startup is logged as a warning, and the other devices work. It stopped Hyperglass.
+- Worker processes write to the configured log file and syslog target. With more than one worker, the default, only the parent process did, so queries and their errors were missing from both.
 
 ## 3.0.0 - 2026-12-11
 

@@ -19,7 +19,7 @@ from hyperglass.exceptions import HyperglassError
 
 # Local
 from .share import share_read, share_create, share_delete
-from .events import check_redis
+from .events import check_redis, end_worker_logging, start_worker_logging
 from .routes import (
     dns,
     info,
@@ -146,7 +146,11 @@ def create_app() -> Litestar:
             ValidationException: validation_handler,
             Exception: default_handler,
         },
-        on_startup=[check_redis],
+        on_startup=[
+            check_redis,
+            start_worker_logging(params.logging, debug=state.settings.debug),
+        ],
+        on_shutdown=[end_worker_logging],
         before_request=recover_state,
         debug=state.settings.debug,
         cors_config=create_cors_config(state=state),

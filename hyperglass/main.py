@@ -17,7 +17,7 @@ from redis.exceptions import TimeoutError as RedisTimeoutError
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 # Local
-from .log import LibInterceptHandler, init_logger, configure_syslog, enable_file_logging
+from .log import LibInterceptHandler, init_logger, configure_logging
 from .util import get_node_version, remove_ipv6_networks_from_no_proxy
 from .settings import Settings
 from .constants import MIN_NODE_VERSION, MIN_PYTHON_VERSION, __version__
@@ -177,14 +177,7 @@ def run(workers: int = None):
 
         init_user_config()
 
-        enable_file_logging(
-            directory=state.params.logging.directory,
-            max_size=state.params.logging.max_size,
-            log_format=state.params.logging.format,
-            level=LOG_LEVEL,
-        )
-
-        configure_syslog(state.params.logging.syslog)
+        configure_logging(state.params.logging, level=LOG_LEVEL)
         _workers = workers if workers is not None else Settings.worker_count
 
         log.bind(
