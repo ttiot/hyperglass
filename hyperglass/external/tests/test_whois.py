@@ -91,15 +91,50 @@ async def test_asn_bulk_lookup_reads_asn_rows(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_connection_failure_returns_no_result(monkeypatch):
+async def test_connection_failure_is_not_an_answer(monkeypatch):
     monkeypatch.setattr(
         ip_enrichment.socket, "create_connection", Mock(side_effect=OSError("refused"))
     )
     service = ip_enrichment.IPEnrichmentService()
-    assert await service._query_bgp_tools_bulk(["1.1.1.1", "AS13335"]) == {
-        "1.1.1.1": ip_enrichment.NO_RESULT,
-        "AS13335": ip_enrichment.NO_RESULT,
-    }
+    assert await service._query_bgp_tools_bulk(["1.1.1.1", "AS13335"]) == {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bulk", [False, True], ids=["single", "bulk"])
+async def test_outage_is_not_cached(monkeypatch, bulk):
+    """A brief outage must not hide an address's ASN for the life of a cache entry."""
+    service = ip_enrichment.IPEnrichmentService()
+
+    async def lookup():
+        if bulk:
+            return (await service.lookup_ips_bulk(["1.1.1.1"]))["1.1.1.1"]
+        return await service.lookup_ip("1.1.1.1")
+
+    monkeypatch.setattr(
+        ip_enrichment.socket, "create_connection", Mock(side_effect=OSError("refused"))
+    )
+    assert (await lookup()).asn == 0
+    whois_server(monkeypatch, b"13335 | 1.1.1.1 | 1.1.1.0/24 | US | ARIN | 2010 | Cloudflare\n")
+    assert (await lookup()).asn == 13335
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "row,address",
+    (
+        ("24940 | 195.66.224.1 | 195.66.224.0/21 | ZZ | IXP | 2000 | LINX LON1", "195.66.224.1"),
+        ("0 | 2001:7f8:4::1 | <nil> | ZZ | IXP | 2000 | LINX LON1", "2001:7f8:4::1"),
+    ),
+)
+async def test_exchange_address_is_not_attributed_to_an_asn(monkeypatch, row, address):
+    service = ip_enrichment.IPEnrichmentService()
+    whois_server(monkeypatch, f"{row}\n".encode())
+    info = (await service.lookup_ips_bulk([address]))[address]
+    assert info.is_ixp is True
+    assert "LINX LON1" in info.ixp_name
+    assert not info.asn
+    # The exchange's name must not become the name of the AS that announces its prefix.
+    assert service.asn_info == {}
 
 
 NON_ROUTABLE = [

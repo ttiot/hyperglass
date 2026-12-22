@@ -31,6 +31,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Worker processes write to the configured log file and syslog target. With more than one worker, the default, only the parent process did, so queries and their errors were missing from both.
 - A device or an SSH proxy that stops answering no longer blocks other requests. Proxy tunnels opened on the event loop, and device sessions shared a thread pool with Redis and the health check.
 - A device session that breaks after login, and an HTTP device that refuses the connection, end in a connection error instead of a bare HTTP 500.
+- BIRD: routes with an IGP metric or a mark, such as `(100/20)` on iBGP routes, are parsed. They were skipped, and their attributes replaced those of the route above. The attribute names of BIRD 3 are also read.
+- FRR, SONiC, Cumulus Linux and VyOS: the MED of a route is shown. It was always 0.
+- Junos: an AS path query with `_` that has no Junos equivalent, such as `_(13335|65001)$`, is refused. It was sent as another query, `.* 13335 65001`.
+- IP enrichment recognizes addresses on Internet exchanges. It attributed them to the AS that announces the exchange's prefix, and gave that AS the exchange's name. A failed lookup is no longer cached as an answer.
+- Huawei: a traceroute hop with text after its time is kept.
 
 ## 3.0.0 - 2026-12-11
 

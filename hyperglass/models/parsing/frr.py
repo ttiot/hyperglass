@@ -90,8 +90,8 @@ class FRRPath(_FRRBase):
     aggregator_as: int = 0
     aggregator_id: str = ""
     loc_prf: int = 100  # 100 is the default value for local preference
+    # FRR's JSON names the MED `metric`.
     metric: int = 0
-    med: int = 0
     weight: int = 0
     valid: bool
     # Summary output (AS path and community queries) has no update time.
@@ -165,7 +165,7 @@ class FRRBGPTable(_FRRBase):
                     "active": route.bestpath,
                     "age": age,
                     "weight": route.weight,
-                    "med": route.med,
+                    "med": route.metric,
                     "local_preference": route.loc_prf,
                     "as_path": route.aspath,
                     "as_set_origin": route.as_set_origin,

@@ -41,3 +41,10 @@ def test_sonic_trace(family):
     text = (SONIC / f"trace{family}.txt").read_text()
     result = parse_frr_traceroute(text, TARGETS[family], "sonic")
     assert [hop.ip_address for hop in result.hops] == [TARGETS[family]]
+
+
+@pytest.mark.parametrize("kind", ("aspath", "community"))
+def test_sonic_med(kind):
+    """FRR's JSON names the MED `metric`."""
+    route = parse_frr([(SONIC / f"{kind}4.json").read_text()]).routes[0]
+    assert (route.prefix, route.med) == ("8.8.8.0/24", 50)

@@ -144,3 +144,50 @@ def test_bird_as_set_origin():
     route = next(r for r in _process_text(text).routes if r.as_path == [65000, 37239, 13335, 64512])
     assert route.as_set_origin is True
     assert route.source_as == 0
+
+
+EBGP = (
+    "192.0.2.0/24         unicast [upstream 2026-01-01] * (100) [AS65010i]\n"
+    "\tvia 10.0.0.1 on eth0\n"
+    "\tBGP.as_path: 65001 65010\n"
+    "\tBGP.next_hop: 10.0.0.1\n"
+    "\tBGP.local_pref: 200\n"
+)
+
+
+@pytest.mark.parametrize("info", ("(100/20)", "(100/?)", "(100/-)", "(100s)", "(100-)"))
+def test_route_info_with_metric_or_mark(info):
+    """An iBGP route shows the IGP metric. It must not overwrite the route above it."""
+    ibgp = (
+        f"                     unicast [reflector 2026-01-01] {info} [AS65020i]\n"
+        "\tBGP.as_path: 65002 65020\n"
+        "\tBGP.next_hop: 10.9.9.9\n"
+        "\tBGP.local_pref: 100\n"
+    )
+    best, other = _process_text("Table master4:\n" + EBGP + ibgp).routes
+    assert (best.active, best.as_path, best.next_hop) == (True, [65001, 65010], "10.0.0.1")
+    assert best.local_preference == 200
+    assert (other.active, other.as_path, other.next_hop) == (False, [65002, 65020], "10.9.9.9")
+
+
+def test_unrecognized_header_does_not_change_the_route_above():
+    unknown = "                     newtype [other 2026-01-01] (100)\n\tBGP.as_path: 65099\n"
+    routes = _process_text("Table master4:\n" + EBGP + unknown).routes
+    assert [route.as_path for route in routes] == [[65001, 65010]]
+
+
+def test_bird_3_attribute_names():
+    text = (
+        "Table master4:\n"
+        "192.0.2.0/24         unicast [upstream 2026-01-01] * (100) [AS65010i]\n"
+        "\tbgp_path: 65001 65010\n"
+        "\tbgp_next_hop: 10.0.0.1\n"
+        "\tbgp_med: 50\n"
+        "\tbgp_local_pref: 200\n"
+        "\tbgp_community: (65001,100)\n"
+        "\tbgp_large_community: (65001, 1, 2)\n"
+    )
+    route = _process_text(text).routes[0]
+    assert route.as_path == [65001, 65010]
+    assert (route.next_hop, route.med, route.local_preference) == ("10.0.0.1", 50, 200)
+    assert route.communities == ["65001:100", "65001:1:2"]

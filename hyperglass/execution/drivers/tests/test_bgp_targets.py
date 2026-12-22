@@ -182,3 +182,26 @@ def test_mikrotik_routeros6_route_commands(suffix, target, menu, default):
     ]
     _, fallbacks = construct("mikrotik_routeros", f"bgp_route{suffix}", target, fallbacks=True)
     assert fallbacks == [command]
+
+
+@pytest.mark.parametrize(
+    "target,expected",
+    (
+        ("_65000_", ".* 65000 .*"),
+        ("_65000$", ".* 65000"),
+        ("^65000_", "65000 .*"),
+        ("^65000_65001$", "65000 65001"),
+        ("65000 .*", "65000 .*"),
+        ("^65000$", "^65000$"),
+    ),
+)
+def test_junos_aspath_translation(target, expected):
+    command = construct("juniper", "bgp_aspath", target)[0]
+    assert f'aspath-regex "{expected}"' in command
+
+
+@pytest.mark.parametrize("target", ("_(13335|65001)$", "_6500[0-5]_", "^65000_.*_13335$"))
+def test_junos_refuses_a_regex_it_cannot_translate(target):
+    """These became another query, such as `.* 13335 65001`."""
+    with pytest.raises(InputInvalid):
+        construct("juniper", "bgp_aspath", target)
