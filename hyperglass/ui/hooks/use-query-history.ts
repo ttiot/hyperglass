@@ -132,6 +132,8 @@ interface HistoryViewState {
   reuse(entry: HistoryEntry, mode: HistoryReuseMode): void;
   /** Hand a query that isn't saved here (a shared one) to the form, to fill it only. */
   prefill(query: HistoryQuery, locations: string[]): void;
+  /** Hand a query chosen on this page to the form, to fill it and submit it. */
+  run(query: HistoryQuery, locations: string[]): void;
   /** The query to reuse, once: it is forgotten when read. */
   takeReuse(): HistoryReuse | null;
 }
@@ -423,6 +425,9 @@ export const useHistoryView = create<HistoryViewState>()(
       },
       prefill(query: HistoryQuery, locations: string[]): void {
         set({ pending: { query, locations, mode: 'fill' } });
+      },
+      run(query: HistoryQuery, locations: string[]): void {
+        set({ pending: { query, locations, mode: 'rerun' } });
       },
       takeReuse(): HistoryReuse | null {
         const { pending } = get();

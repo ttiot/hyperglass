@@ -702,6 +702,33 @@
         "cachePrefix": {
           "type": "string"
         },
+        "compareDefault": {
+          "type": "string"
+        },
+        "compareFailed": {
+          "type": "string"
+        },
+        "compareNone": {
+          "type": "string"
+        },
+        "compareOther": {
+          "type": "string"
+        },
+        "compareRoute": {
+          "type": "string"
+        },
+        "compareRunning": {
+          "type": "string"
+        },
+        "compareSeen": {
+          "type": "string"
+        },
+        "compareStatus": {
+          "type": "string"
+        },
+        "compareTitle": {
+          "type": "string"
+        },
         "completeTime": {
           "type": "string"
         },
@@ -811,6 +838,12 @@
           "type": "string"
         },
         "linkCopied": {
+          "type": "string"
+        },
+        "lookupRun": {
+          "type": "string"
+        },
+        "lookupTitle": {
           "type": "string"
         },
         "memberDegraded": {
@@ -1239,6 +1272,17 @@
         "memberDegraded",
         "memberDown",
         "memberUnavailable",
+        "lookupTitle",
+        "lookupRun",
+        "compareTitle",
+        "compareSeen",
+        "compareStatus",
+        "compareRoute",
+        "compareDefault",
+        "compareNone",
+        "compareRunning",
+        "compareFailed",
+        "compareOther",
         "shareTitle",
         "shareLoading",
         "shareError",
@@ -2055,6 +2099,16 @@
         "primaryAsn": {
           "type": "string"
         },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "state": {
           "enum": [
             "up",
@@ -2084,6 +2138,7 @@
         "lastSeen",
         "locations",
         "logos",
+        "reference",
         "devices"
       ],
       "title": "UIMember",
@@ -2115,11 +2170,22 @@
         },
         "keepalive": {
           "type": "integer"
+        },
+        "lookup": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "enable",
-        "keepalive"
+        "keepalive",
+        "lookup"
       ],
       "title": "UIMembers",
       "type": "object"

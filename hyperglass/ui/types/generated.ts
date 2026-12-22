@@ -142,6 +142,7 @@ export interface UILocationMember {
 export interface UIMembers {
   enable: boolean;
   keepalive: number;
+  lookup: string | null;
 }
 /**
  * Validation model for params.messages.
@@ -366,6 +367,15 @@ export interface Text {
   asSetOriginTooltip: string;
   cacheIcon: string;
   cachePrefix: string;
+  compareDefault: string;
+  compareFailed: string;
+  compareNone: string;
+  compareOther: string;
+  compareRoute: string;
+  compareRunning: string;
+  compareSeen: string;
+  compareStatus: string;
+  compareTitle: string;
   completeTime: string;
   copiedActive: string;
   copiedCandidate: string;
@@ -403,6 +413,8 @@ export interface Text {
   ipSelect: string;
   lastPage: string;
   linkCopied: string;
+  lookupRun: string;
+  lookupTitle: string;
   memberDegraded: string;
   memberDown: string;
   memberMaintenance: string;
@@ -566,6 +578,7 @@ export interface UIMember {
   name: string;
   organization: string;
   primaryAsn: string;
+  reference: string | null;
   state: 'up' | 'maintenance' | 'degraded' | 'down';
   url: string;
   version: string;

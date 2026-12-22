@@ -268,7 +268,8 @@
   "maxTargets": 10,
   "members": {
     "enable": false,
-    "keepalive": 30
+    "keepalive": 30,
+    "lookup": "BGP Route"
   },
   "messages": {
     "authenticationError": "Authentication error occurred.",
@@ -447,8 +448,8 @@
       "image": null
     },
     "text": {
-      "allLocations": "All locations",
       "addTarget": "Add {field}",
+      "allLocations": "All locations",
       "asPathAsn": "AS{asn}",
       "asPathInternal": "Internal",
       "asPathIxp": "IXP",
@@ -458,6 +459,15 @@
       "asSetOriginTooltip": "The AS path ends in an AS_SET: the route has no single origin AS",
       "cacheIcon": "Cached from {time}",
       "cachePrefix": "Results cached for ",
+      "compareDefault": "Default route only",
+      "compareFailed": "No result",
+      "compareNone": "No route",
+      "compareOther": "See the result",
+      "compareRoute": "Route",
+      "compareRunning": "Querying",
+      "compareSeen": "{seen} of {total} have a route",
+      "compareStatus": "Status",
+      "compareTitle": "Comparison",
       "completeTime": "Completed in {seconds}",
       "copiedActive": "active path",
       "copiedCandidate": "candidate",
@@ -495,6 +505,8 @@
       "ipSelect": "Select an IP Address",
       "lastPage": "Last Page",
       "linkCopied": "Link copied",
+      "lookupRun": "Look up",
+      "lookupTitle": "Which networks see this address?",
       "memberDegraded": "Unreachable",
       "memberDown": "Down",
       "memberMaintenance": "Maintenance",

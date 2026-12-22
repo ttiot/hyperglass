@@ -59,6 +59,10 @@ const MembersButton = dynamic<Dict>(
   { ssr: false },
 );
 
+const MemberLookup = dynamic<Dict>(() => import('~/components/members').then(i => i.MemberLookup), {
+  ssr: false,
+});
+
 const Index: NextPage = () => {
   const view = useView();
   const historyOpen = useHistoryView(s => s.openId !== null);
@@ -84,6 +88,7 @@ const Index: NextPage = () => {
   const landing = membersReady ? (
     <>
       {members.enable && <MembersButton />}
+      {members.enable && <MemberLookup />}
       <AnimatePresence>
         <LookingGlassForm />
       </AnimatePresence>

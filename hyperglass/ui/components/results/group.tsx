@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { useEffect, useMemo } from 'react';
 import { AnimatedDiv } from '~/elements';
 import { prefillLink, queryPrefill, useFormState } from '~/hooks';
+import { Comparison } from './comparison';
 import { CopyLinkButton } from './copy-link-button';
 import { Result } from './individual';
 import { Tags } from './tags';
@@ -90,7 +91,12 @@ export const Results = (): JSX.Element => {
   return (
     <ResultsView
       // Keyed by the link, so a confirmation or field never shows for another link.
-      actions={<CopyLinkButton key={link} link={link} />}
+      actions={
+        <>
+          <CopyLinkButton key={link} link={link} />
+          <Comparison />
+        </>
+      }
       tags={
         <Tags
           queryLocation={queryLocation}
