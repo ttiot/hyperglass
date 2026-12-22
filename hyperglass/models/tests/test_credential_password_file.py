@@ -73,6 +73,10 @@ def test_camel_case_alias_is_accepted(password_file):
         # Only one line ending is removed: the rest is part of the password.
         ("secret\n\n", "secret\n"),
         (" padded \n", " padded "),
+        # A carriage return is part of the password unless it ends the line.
+        ("sec\rret\n", "sec\rret"),
+        ("sec\r\nret", "sec\r\nret"),
+        ("secret\r", "secret\r"),
     ],
 )
 def test_one_trailing_line_ending_is_removed(tmp_path, contents, expected):

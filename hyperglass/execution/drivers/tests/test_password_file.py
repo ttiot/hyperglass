@@ -2,7 +2,7 @@
 
 # Standard Library
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, MagicMock
 
 # Third Party
 import pytest
@@ -99,7 +99,7 @@ def _proxy(credential):
 
 
 def test_proxy_tunnel_reads_the_password_file(monkeypatch, tmp_path):
-    open_tunnel = Mock(return_value=SimpleNamespace())
+    open_tunnel = MagicMock()
     monkeypatch.setattr(ssh, "open_tunnel", open_tunnel)
     monkeypatch.setattr(ssh, "use_state", lambda _: PARAMS)
     path = _password_file(tmp_path)
@@ -107,15 +107,17 @@ def test_proxy_tunnel_reads_the_password_file(monkeypatch, tmp_path):
     conn.device = _device(None, _proxy(Credential(username="lg", password_file=path)))
     opener = conn.setup_proxy()
 
-    opener()
+    with opener():
+        pass
     assert open_tunnel.call_args.kwargs["ssh_password"] == "file-password"  # noqa: S105 - test value
     path.write_text("rotated\n")
-    opener()
+    with opener():
+        pass
     assert open_tunnel.call_args.kwargs["ssh_password"] == "rotated"  # noqa: S105 - test value
 
 
 def test_proxy_tunnel_reads_the_key_passphrase_from_the_file(monkeypatch, tmp_path):
-    open_tunnel = Mock(return_value=SimpleNamespace())
+    open_tunnel = MagicMock()
     monkeypatch.setattr(ssh, "open_tunnel", open_tunnel)
     monkeypatch.setattr(ssh, "use_state", lambda _: PARAMS)
     key = tmp_path / "id_rsa"
@@ -124,7 +126,8 @@ def test_proxy_tunnel_reads_the_key_passphrase_from_the_file(monkeypatch, tmp_pa
     conn = object.__new__(ssh.SSHConnection)
     conn.device = _device(None, _proxy(credential))
 
-    conn.setup_proxy()()
+    with conn.setup_proxy()():
+        pass
     kwargs = open_tunnel.call_args.kwargs
     assert kwargs["ssh_pkey"] == key.as_posix()
     assert kwargs["ssh_private_key_password"] == "file-password"  # noqa: S105 - test value
@@ -138,7 +141,7 @@ def test_proxy_tunnel_missing_password_file_is_an_auth_error(monkeypatch, tmp_pa
     conn = object.__new__(ssh.SSHConnection)
     conn.device = _device(None, _proxy(Credential(username="lg", password_file=path)))
     path.unlink()
-    with pytest.raises(AuthError) as exc:
-        conn.setup_proxy()()
+    with pytest.raises(AuthError) as exc, conn.setup_proxy()():
+        pass
     assert str(path) not in str(exc.value)
     open_tunnel.assert_not_called()

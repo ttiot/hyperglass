@@ -87,10 +87,13 @@ def _field_keys(model: t.Type[HyperglassModel]) -> t.List[str]:
     )
 
 
-def _close_matches(key: str, known: t.List[str]) -> t.List[str]:
-    """Return up to two known keys close to `key`, the longest shared prefix first."""
+def _close_matches(key: str, model: t.Type[HyperglassModel]) -> t.List[str]:
+    """Return up to two field names close to `key`, the longest shared prefix first.
+
+    Aliases are accepted in the configuration, but the documentation uses field names.
+    """
     return sorted(
-        difflib.get_close_matches(key, known, n=2, cutoff=0.6),
+        difflib.get_close_matches(key, list(model.model_fields), n=2, cutoff=0.6),
         key=lambda match: -len(os.path.commonprefix((key, match))),
     )
 
@@ -155,20 +158,19 @@ class Device(HyperglassModelWithId, extra="allow"):
         """
         device_keys = _field_keys(type(self))
         for key in self.model_extra or {}:
-            suggestion = _close_matches(key, device_keys)
+            suggestion = _close_matches(key, type(self))
             log.bind(device=self.name, key=key, suggestion=suggestion or None).warning(
                 "Device {!r} has unknown key {!r}, which is ignored{}",
                 self.name,
                 key,
                 f"; did you mean {' or '.join(repr(s) for s in suggestion)}?" if suggestion else "",
             )
-        credential_keys = _field_keys(type(self.credential))
         for key in self.credential.model_extra or {}:
             if key in device_keys:
                 hint = f"; {key!r} is a device key, set it at the device level"
                 suggestion = [key]
             else:
-                suggestion = _close_matches(key, credential_keys)
+                suggestion = _close_matches(key, type(self.credential))
                 hint = (
                     f"; did you mean {' or '.join(repr(s) for s in suggestion)}?"
                     if suggestion

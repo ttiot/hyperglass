@@ -84,7 +84,7 @@ def test_device_alias_under_credential_names_device_level(monkeypatch):
 def test_misspelt_credential_key_suggests_credential_key(monkeypatch):
     log = _credential_warnings(monkeypatch, {"pasword": "hunter2"})
     assert [call.args for call in log.bind.return_value.warning.call_args_list] == [
-        (CREDENTIAL_WARNING, "JHB-1", "pasword", "; did you mean 'password' or 'passwordFile'?")
+        (CREDENTIAL_WARNING, "JHB-1", "pasword", "; did you mean 'password' or 'password_file'?")
     ]
 
 

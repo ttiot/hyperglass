@@ -80,7 +80,8 @@ class Credential(HyperglassModel, extra="allow"):
         if self.password_file is None:
             return None if self.password is None else self.password.get_secret_value()
         try:
-            password = self.password_file.read_text(encoding="utf-8")
+            # Not `read_text`: it turns every carriage return into a line feed.
+            password = self.password_file.read_bytes().decode("utf-8")
         except (OSError, UnicodeDecodeError) as error:
             log.bind(
                 username=self.username, path=str(self.password_file), reason=type(error).__name__
