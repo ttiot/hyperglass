@@ -100,6 +100,7 @@ class UIMembers(HyperglassModel):
     enable: bool = False
     keepalive: int = 30
     lookup: t.Optional[str] = None
+    latency: t.Optional[str] = None
 
 
 MemberState = t.Literal["up", "maintenance", "degraded", "down"]
@@ -123,13 +124,37 @@ class UIMember(HyperglassModel):
     logos: t.List[t.Literal["light", "dark"]] = []
     # ID of the location to query when every member is asked.
     reference: t.Optional[str] = None
+    # The prefixes the member declares, and its address that answers pings.
+    prefixes: t.List[str] = []
+    probe: t.Optional[str] = None
     devices: t.List[UIDevices] = []
+
+
+class UIMemberEvent(HyperglassModel):
+    """UI: something that happened to a member."""
+
+    id: int
+    name: str
+    kind: t.Literal[
+        "registered",
+        "down",
+        "back",
+        "removed",
+        "unreachable",
+        "reachable",
+        "maintenance",
+        "maintenance_ended",
+    ]
+    # Seconds since it happened.
+    age: int
 
 
 class UIMemberList(HyperglassModel):
     """UI: response of `/api/members`."""
 
     members: t.List[UIMember]
+    # The latest first.
+    events: t.List[UIMemberEvent] = []
 
 
 class UIConstants(HyperglassModel):

@@ -24,7 +24,7 @@ if t.TYPE_CHECKING:
     from hyperglass.models.api.members import Catalogue, Heartbeat
     from hyperglass.models.config.members import Members
 
-__all__ = ("IdentityMismatch", "Member", "MemberBlocked", "Registry", "State")
+__all__ = ("Event", "IdentityMismatch", "Member", "MemberBlocked", "Registry", "State")
 
 State = t.Literal["pending", "up", "maintenance", "degraded", "down", "blocked"]
 
@@ -49,6 +49,25 @@ CREATE TABLE IF NOT EXISTS members (
 );
 """
 
+# What happened to the members. The rows outlive a removed member, so they hold its name.
+_EVENTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at REAL NOT NULL,
+    member TEXT NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    sent INTEGER NOT NULL
+);
+"""
+
+# Events kept. A member that comes and goes must not fill the disk.
+MAX_STORED_EVENTS = 1000
+
+# An event the webhook could not deliver for this many seconds is given up.
+UNSENT_LIFETIME = 86400
+
 _COLUMNS = (
     "id, name, url, version, description, maintenance, approved, blocked, registered_at, "
     "last_seen, down_since, reachable, error, etag"
@@ -61,6 +80,18 @@ class IdentityMismatch(Exception):
 
 class MemberBlocked(Exception):
     """An administrator blocked this member."""
+
+
+@dataclass(frozen=True)
+class Event:
+    """Something that happened to a member."""
+
+    id: int
+    at: float
+    member: str
+    name: str
+    kind: str
+    detail: str
 
 
 @dataclass(frozen=True)
@@ -105,6 +136,7 @@ class Registry:
         # A portal that was stopped heard from nobody: give its members the time to send
         # their next sign of life before it calls them down.
         self.started = time.time()
+        self._notifies = config.webhook is not None and config.webhook.enable
 
     @contextmanager
     def _connect(self) -> t.Iterator[sqlite3.Connection]:
@@ -138,6 +170,53 @@ class Registry:
         self.path.touch(mode=0o600, exist_ok=True)
         with self._connect() as db:
             db.execute(_SCHEMA)
+            db.execute(_EVENTS_SCHEMA)
+
+    def _record(
+        self, db: sqlite3.Connection, member_id: str, name: str, kind: str, detail: str = ""
+    ) -> None:
+        """Add an event, in the transaction of the change it describes."""
+        added = db.execute(
+            "INSERT INTO events (at, member, name, kind, detail, sent) VALUES (?, ?, ?, ?, ?, ?)",
+            # Without a webhook, nothing waits: adding one later must not send old events.
+            (time.time(), member_id, name, kind, detail, not self._notifies),
+        )
+        db.execute("DELETE FROM events WHERE id <= ?", (added.lastrowid - MAX_STORED_EVENTS,))
+
+    def _record_changes(self, db: sqlite3.Connection, beat: "Heartbeat", row: sqlite3.Row) -> None:
+        """Add the events of a sign of life, from the member's row before it."""
+        if row["down_since"] is not None:
+            self._record(db, beat.id, beat.name, "back")
+        if beat.maintenance is not None and beat.maintenance != row["maintenance"]:
+            self._record(db, beat.id, beat.name, "maintenance", beat.maintenance)
+        elif beat.maintenance is None and row["maintenance"] is not None:
+            self._record(db, beat.id, beat.name, "maintenance_ended")
+
+    @staticmethod
+    def _events(rows: t.Iterable[sqlite3.Row]) -> t.List[Event]:
+        return [Event(**{key: row[key] for key in Event.__dataclass_fields__}) for row in rows]
+
+    def events(self, limit: int) -> t.List[Event]:
+        """Return the latest events, the last one first."""
+        with self._read() as db:
+            return self._events(
+                db.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            )
+
+    def unsent(self) -> t.List[Event]:
+        """Return the events the webhook has yet to deliver, in order."""
+        with self._read() as db:
+            return self._events(
+                db.execute(
+                    "SELECT * FROM events WHERE sent = 0 AND at > ? ORDER BY id LIMIT 100",
+                    (time.time() - UNSENT_LIFETIME,),
+                ).fetchall()
+            )
+
+    def sent(self, event: Event) -> None:
+        """Record that the webhook delivered an event."""
+        with self._connect() as db:
+            db.execute("UPDATE events SET sent = 1 WHERE id = ?", (event.id,))
 
     def state(self, member: Member, now: t.Optional[float] = None) -> State:
         """Return the state of a member."""
@@ -168,7 +247,7 @@ class Registry:
         with self._connect() as db:
             blocked = False
             row = db.execute(
-                "SELECT key_hash, blocked, url, down_since, reachable FROM members WHERE id = ?",
+                "SELECT key_hash, blocked, url, down_since, maintenance FROM members WHERE id = ?",
                 (beat.id,),
             ).fetchone()
             if row is not None:
@@ -195,6 +274,7 @@ class Registry:
                         beat.id,
                     ),
                 )
+                self._record_changes(db, beat, row)
             else:
                 db.execute(
                     "INSERT INTO members (id, name, url, key_hash, version, description, "
@@ -213,6 +293,7 @@ class Registry:
                         now,
                     ),
                 )
+                self._record(db, beat.id, beat.name, "registered", url)
             member = self._get(db, beat.id)
         if blocked:
             # Outside the transaction, which an exception would undo.
@@ -256,6 +337,10 @@ class Registry:
     ) -> None:
         """Record that the portal reached a member, with its catalogue if it changed."""
         with self._connect() as db:
+            member = self._get(db, member_id)
+            # A new member has no error yet: that it can be reached is no news.
+            if member is not None and not member.reachable and member.error is not None:
+                self._record(db, member.id, member.name, "reachable")
             db.execute("UPDATE members SET reachable = 1, error = NULL WHERE id = ?", (member_id,))
             if catalogue is not None:
                 db.execute(
@@ -266,6 +351,9 @@ class Registry:
     def unreachable(self, member_id: str, error: str) -> None:
         """Record that the portal could not reach a member."""
         with self._connect() as db:
+            member = self._get(db, member_id)
+            if member is not None and (member.reachable or member.error is None):
+                self._record(db, member.id, member.name, "unreachable", error[:256])
             db.execute(
                 "UPDATE members SET reachable = 0, error = ? WHERE id = ?",
                 (error[:256], member_id),
@@ -287,9 +375,11 @@ class Registry:
                 if member.down_since is not None:
                     if now - member.down_since > self.config.remove_after:
                         db.execute("DELETE FROM members WHERE id = ?", (member.id,))
+                        self._record(db, member.id, member.name, "removed", "after a long outage")
                         removed.append(member.id)
                 elif now - max(member.last_seen, self.started) > self.config.down_threshold:
                     db.execute("UPDATE members SET down_since = ? WHERE id = ?", (now, member.id))
+                    self._record(db, member.id, member.name, "down")
                     down.append(member.id)
         for member_id in down:
             log.bind(member=member_id, keepalive=self.config.keepalive).warning("Member is down")
@@ -299,24 +389,31 @@ class Registry:
             )
         return down, removed
 
-    def _update(self, member_id: str, statement: str) -> bool:
+    def _update(self, member_id: str, kind: str, statement: str) -> bool:
         with self._connect() as db:
-            return db.execute(statement, (member_id,)).rowcount > 0
+            member = self._get(db, member_id)
+            if member is None:
+                return False
+            db.execute(statement, (member_id,))
+            self._record(db, member.id, member.name, kind, "by an administrator")
+            return True
 
     def approve(self, member_id: str) -> bool:
         """Let a pending member in. Returns `False` for an unknown member."""
-        return self._update(member_id, "UPDATE members SET approved = 1 WHERE id = ?")
+        return self._update(member_id, "approved", "UPDATE members SET approved = 1 WHERE id = ?")
 
     def block(self, member_id: str) -> bool:
         """Refuse a member until it is unblocked. Returns `False` for an unknown member."""
-        return self._update(member_id, "UPDATE members SET blocked = 1, reachable = 0 WHERE id = ?")
+        return self._update(
+            member_id, "blocked", "UPDATE members SET blocked = 1, reachable = 0 WHERE id = ?"
+        )
 
     def unblock(self, member_id: str) -> bool:
         """Accept a blocked member again. Returns `False` for an unknown member."""
         return self._update(
-            member_id, "UPDATE members SET blocked = 0, down_since = NULL WHERE id = ?"
+            member_id, "unblocked", "UPDATE members SET blocked = 0, down_since = NULL WHERE id = ?"
         )
 
     def remove(self, member_id: str) -> bool:
         """Forget a member, and its key. Returns `False` for an unknown member."""
-        return self._update(member_id, "DELETE FROM members WHERE id = ?")
+        return self._update(member_id, "removed", "DELETE FROM members WHERE id = ?")

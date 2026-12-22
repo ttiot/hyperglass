@@ -4,7 +4,7 @@
 import typing as t
 
 # Third Party
-from pydantic import Field, HttpUrl, BaseModel, ConfigDict
+from pydantic import Field, HttpUrl, BaseModel, ConfigDict, IPvAnyAddress, IPvAnyNetwork
 
 # Project
 from hyperglass.util import snake_to_camel
@@ -89,6 +89,8 @@ class Catalogue(PeerModel):
     logos: t.Dict[t.Literal["light", "dark"], MemberLogo] = {}
     # ID of the device to query when the portal asks every member.
     reference: t.Optional[str] = None
+    prefixes: t.List[IPvAnyNetwork] = Field([], max_length=10_000)
+    probe: t.Optional[IPvAnyAddress] = None
 
 
 class RelayQuery(PeerModel):

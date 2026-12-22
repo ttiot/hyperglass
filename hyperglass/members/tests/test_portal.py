@@ -135,6 +135,15 @@ def test_reference(portal, joined, registry):
     assert portal.get("/api/members").json()["members"][0]["reference"] == "rmp:paris"
 
 
+def test_declared_prefixes(portal, joined, registry):
+    joined()
+    data = catalogue(prefixes=["10.0.0.0/8", "2001:db8::/32"], probe="10.0.0.1")
+    registry.reached("rmp", catalogue=Catalogue(**data), etag='"2"')
+    [member] = portal.get("/api/members").json()["members"]
+    assert member["prefixes"] == ["10.0.0.0/8", "2001:db8::/32"]
+    assert member["probe"] == "10.0.0.1"
+
+
 def test_logo(portal, joined):
     joined()
     response = portal.get("/api/members/rmp/logo/light")

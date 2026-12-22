@@ -23,7 +23,7 @@ from litestar.background_tasks import BackgroundTask
 # Project
 from hyperglass.log import log
 from hyperglass.state import HyperglassState, keys
-from hyperglass.models.ui import UIMember, UIMemberList, UILocationMember
+from hyperglass.models.ui import UIMember, UIMemberList, UIMemberEvent, UILocationMember
 from hyperglass.members.member import build_catalogue
 from hyperglass.members.registry import MemberBlocked, IdentityMismatch
 from hyperglass.exceptions.public import MemberTimeout, MemberNotFound, MemberUnavailable
@@ -54,6 +54,12 @@ SEPARATOR = ":"
 
 # States in which visitors see a member. The others are for the administrator only.
 VISIBLE = ("up", "maintenance", "degraded", "down")
+
+# Events visitors see. The others are an administrator's decisions.
+PUBLIC_EVENTS = t.get_args(UIMemberEvent.model_fields["kind"].annotation)
+
+# Latest events the page gets.
+MAX_EVENTS = 50
 
 _NO_STORE = {"Cache-Control": "no-store"}
 
@@ -186,18 +192,26 @@ def _ui_member(portal: "PortalService", member: "Member", now: float) -> UIMembe
         locations=sum(len(group["locations"]) for group in devices),
         logos=list(catalogue.get("logos", {})),
         reference=f"{member.id}{SEPARATOR}{reference}" if reference else None,
+        prefixes=catalogue.get("prefixes", []),
+        probe=catalogue.get("probe"),
         devices=devices,
     )
 
 
 def _list_members(portal: "PortalService") -> bytes:
     now = time.time()
-    members = [
-        _ui_member(portal, member, now)
-        for member in portal.registry.all()
-        if portal.registry.state(member, now) in VISIBLE
+    known = portal.registry.all()
+    hidden = {m.id for m in known if portal.registry.state(m, now) not in VISIBLE}
+    members = [_ui_member(portal, member, now) for member in known if member.id not in hidden]
+    events = [
+        # Without the detail, which can hold an address or an error.
+        UIMemberEvent(
+            id=event.id, name=event.name, kind=event.kind, age=max(0, int(now - event.at))
+        )
+        for event in portal.registry.events(MAX_EVENTS)
+        if event.kind in PUBLIC_EVENTS and event.member not in hidden
     ]
-    return UIMemberList(members=members).model_dump_json(by_alias=True).encode()
+    return UIMemberList(members=members, events=events).model_dump_json(by_alias=True).encode()
 
 
 @get("/api/members", include_in_schema=False)

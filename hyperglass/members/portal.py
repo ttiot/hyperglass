@@ -17,6 +17,7 @@ from hyperglass.models.api.members import Catalogue
 
 # Local
 from .http import bearer, endpoint, create_client
+from .events import send_events
 from .registry import Registry
 
 if t.TYPE_CHECKING:
@@ -118,6 +119,8 @@ class PortalService:
                 if self.registry.state(member) in ("up", "degraded", "maintenance")
             )
         )
+        if self.config.webhook is not None and self.config.webhook.enable:
+            await send_events(self.registry, self.config.webhook)
 
     async def relay(
         self, member: "Member", query: "RelayQuery", *, client: str, timeout: float

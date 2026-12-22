@@ -128,6 +128,14 @@ members:
   # Name of the query type that asks every member for a route. null hides the search.
   # Default: BGP Route
   lookup: "BGP Route"
+  # Name of the query type that measures the latency between members. null hides it.
+  # Default: Ping
+  latency: "Ping"
+  # Where to send the members' arrivals, outages, returns and removals, with the same
+  # settings as logging.http. Default: none
+  # webhook:
+  #   provider: "slack"
+  #   host: "https://hooks.example.com/services/portal"
   # SQLite file with the members. Keep it on a volume. Default: members.db in the
   # app directory
   database: "/etc/hyperglass/members.db"
@@ -149,6 +157,10 @@ members:
 #   maintenance: "Router upgrade until 18:00"
 #   # The device to query when the portal asks every member.
 #   reference: "Paris 1"
+#   # The prefixes this network holds: the portal suggests it for their addresses.
+#   prefixes: ["192.0.2.0/24", "2001:db8::/32"]
+#   # An address of this network that answers pings.
+#   probe: "192.0.2.1"
 #   key_file: "/etc/hyperglass/portal.key"
 #   verify_ssl: true
 #   ca_cert: "/etc/hyperglass/ca.pem"
@@ -810,6 +822,28 @@ web:
     compare_running: "Querying"
     compare_failed: "No result"
     compare_other: "See the result"
+    # Portal: the network it suggests, the latency between members and their events.
+    suggest_title: "Suggested network"
+    suggest_declared: "{prefix} is declared by {member}"
+    suggest_origin: "{member} originates this route"
+    suggest_only: "Only {member} has a route"
+    suggest_specific: "{member} has the most specific route, {prefix}"
+    suggest_path: "{member} has the shortest AS path"
+    suggest_run: "Query {member} only"
+    compare_differs: "These locations disagree on: {fields}"
+    latency_title: "Latency between members"
+    latency_run: "Measure"
+    latency_from: "From"
+    latency_none: "No result"
+    events_title: "Recent events"
+    event_registered: "Registered"
+    event_down: "Down"
+    event_back: "Back"
+    event_removed: "Removed"
+    event_unreachable: "Unreachable"
+    event_reachable: "Reachable again"
+    event_maintenance: "Maintenance"
+    event_maintenance_ended: "Maintenance ended"
     # A result's Share button and its popover. Each time a visitor can keep the
     # link for (share.timeout_choices) is shown in the largest unit it is a whole
     # number of, with {count} in that unit.

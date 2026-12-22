@@ -184,7 +184,7 @@ class Params(ParamsPublic, HyperglassModel):
                 "cache": {"show_text": ..., "timeout": ..., "refresh": {"enable"}},
                 # Whether results show a Share button, and its "keep for" choices (#561).
                 "share": {"enable", "remember_links", "timeout", "timeout_choices"},
-                "members": {"enable", "keepalive", "lookup"},
+                "members": {"enable", "keepalive", "lookup", "latency"},
                 "developer_mode": ...,
                 "primary_asn": ...,
                 "request_timeout": ...,

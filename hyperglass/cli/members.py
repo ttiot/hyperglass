@@ -35,6 +35,8 @@ def _registry() -> "Registry":
         raise typer.Exit(1)
     # This command just started, but the portal didn't: don't give members extra time.
     registry.started = 0
+    # A database of an earlier version has no table for the events.
+    registry.create()
     return registry
 
 
@@ -74,6 +76,16 @@ def _list() -> None:
             member.url,
             member.error or "",
         )
+        typer.echo("\t".join(" ".join(value.split()) for value in row))
+
+
+@members.command(name="events")
+def _events(limit: int = typer.Option(50, min=1, help="Number of events")) -> None:
+    """List what happened to the members, the latest first."""
+    typer.echo("\t".join(("Date", "ID", "Name", "Event", "Detail")))
+    for event in _registry().events(limit):
+        date = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(event.at))
+        row = (date, event.member, event.name, event.kind, event.detail)
         typer.echo("\t".join(" ".join(value.split()) for value in row))
 
 

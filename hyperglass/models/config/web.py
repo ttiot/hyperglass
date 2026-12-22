@@ -309,6 +309,28 @@ class Text(HyperglassModel):
     compare_running: str = "Querying"
     compare_failed: str = "No result"
     compare_other: str = "See the result"
+    # Portal: the network it suggests, the latency between members and their events.
+    suggest_title: str = "Suggested network"
+    suggest_declared: str = "{prefix} is declared by {member}"
+    suggest_origin: str = "{member} originates this route"
+    suggest_only: str = "Only {member} has a route"
+    suggest_specific: str = "{member} has the most specific route, {prefix}"
+    suggest_path: str = "{member} has the shortest AS path"
+    suggest_run: str = "Query {member} only"
+    compare_differs: str = "These locations disagree on: {fields}"
+    latency_title: str = "Latency between members"
+    latency_run: str = "Measure"
+    latency_from: str = "From"
+    latency_none: str = "No result"
+    events_title: str = "Recent events"
+    event_registered: str = "Registered"
+    event_down: str = "Down"
+    event_back: str = "Back"
+    event_removed: str = "Removed"
+    event_unreachable: str = "Unreachable"
+    event_reachable: str = "Reachable again"
+    event_maintenance: str = "Maintenance"
+    event_maintenance_ended: str = "Maintenance ended"
     # Shared result page (`/?share=<id>`): its heading, the time of the result and the
     # link's expiry (`{time}` is formatted by Javascript), the text while it loads and
     # when it can't be loaded, and the buttons that leave it. Not found and unsupported

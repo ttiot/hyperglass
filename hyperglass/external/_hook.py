@@ -55,9 +55,13 @@ class WebhookBase(BaseExternal, name="WebhookBase"):
         log.bind(destination=self.destination, host=self.config.host.host, payload=payload).debug(
             "Sending request"
         )
+        return await self.post(self._format(payload))
+
+    async def post(self: "WebhookBase", data: t.Dict[str, t.Any]) -> t.Any:
+        """POST data the provider understands, with the configured headers and parameters."""
         return await self._apost(
             endpoint=self.config.host.path or "",
             headers=self.config.request_headers(),
             params=self._request_params(),
-            data=self._format(payload),
+            data=data,
         )

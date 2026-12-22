@@ -36,6 +36,7 @@ def test_off_by_default():
         "enable": False,
         "keepalive": 30,
         "lookup": "BGP Route",
+        "latency": "Ping",
     }
 
 

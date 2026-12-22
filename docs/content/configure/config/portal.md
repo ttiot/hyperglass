@@ -24,6 +24,8 @@ A portal can have devices of its own. With `members.enable`, `devices.yaml` is o
 | `members.down_after` | Integer | `3` | Missed signs of life after which a member is down. At least 2. |
 | `members.remove_after` | Duration | `7d` | Time a member stays down before it is removed. At least 1 minute. |
 | `members.lookup` | String | `BGP Route` | Name of the query type that asks every member for a route. `null` hides the [search](#ask-every-member). |
+| `members.latency` | String | `Ping` | Name of the query type that measures the [latency between members](#latency-between-members). `null` hides it. |
+| `members.webhook` | Mapping | | Where to send the [events](#events), with the same settings as [`logging.http`](logging.md). |
 | `members.database` | String | `members.db` in the app directory | SQLite file with the registered members. Keep it on a volume. |
 | `members.verify_ssl` | Boolean | `true` | Verify the members' certificates. |
 | `members.ca_cert` | String | | CA certificate to trust for the members, as well as the system's. |
@@ -50,6 +52,8 @@ portal:
 | `portal.description` | String | | Text the portal shows with the member. |
 | `portal.maintenance` | String | | While set, the portal shows this message and sends no query to the member. |
 | `portal.reference` | String | The first with the query type | Name or ID of the device the portal queries when it [asks every member](#ask-every-member). |
+| `portal.prefixes` | List | | Prefixes this network holds. The portal [suggests](#suggested-network) this member for their addresses. |
+| `portal.probe` | String | | Address of this network that answers pings, for the [latency between members](#latency-between-members). |
 | `portal.key_file` | String | `portal.key` in the app directory | File with the key that proves the member's identity, created at the first start. Keep it on a volume. |
 | `portal.verify_ssl` | Boolean | `true` | Verify the portal's certificate. |
 | `portal.ca_cert` | String | | CA certificate to trust for the portal, as well as the system's. |
@@ -76,6 +80,7 @@ Run these commands on the portal:
 | Command | Description |
 | :------ | :---------- |
 | `hyperglass members list` | List the members, with their state and last error. |
+| `hyperglass members events` | List what happened to the members. |
 | `hyperglass members approve <id>` | Let in a member that waits for approval. |
 | `hyperglass members remove <id>` | Forget a member and its key. One that still runs registers again. |
 | `hyperglass members block <id>` | Refuse a member, even if it registers again. |
@@ -85,7 +90,7 @@ A member that lost its key file is refused, because its id belongs to the old ke
 
 ### Security
 
-- The token lets an instance register and read what a member offers: names of locations and query types, never addresses or credentials. Use HTTPS so it isn't sent in clear text.
+- The token lets an instance register and read what a member offers: names of locations and query types, `portal.prefixes` and `portal.probe`, never the devices' addresses or credentials. Visitors can read the prefixes and the probe address. Use HTTPS so it isn't sent in clear text.
 - Anyone who can use the portal can query its members through it. The members' rules still apply.
 - The database and the key file are created readable by their owner only.
 
@@ -94,6 +99,37 @@ A member that lost its key file is refused, because its id belongs to the old ke
 "Which networks see this address?", above the form, takes an address, a prefix or a hostname. It runs the `members.lookup` query type on one device of each available member: the one `portal.reference` names, or else the member's first with that query type.
 
 When a query for one target runs on several locations and at least one answers with a [table of routes](../../reference/complete-config.md#structured-output-configuration), a comparison above the results shows the route each location uses: the most specific of its active routes. A location with only a default route is not counted as having one, and one that could not answer shows its message. The link button copies the query with all its locations; opening it fills in the form, and the results are then queried again.
+
+### Suggested network
+
+As a visitor types an address in the search, the portal names the member that declares the most specific `portal.prefixes` it is in, and can query only that member. No device is queried for this.
+
+Above the comparison, the portal suggests the network the address most likely belongs to, and says why. The first rule that leaves a single network decides:
+
+1. It declares the most specific prefix with the address.
+2. It is the only one with a route.
+3. It originates the route: the AS path is empty, or the origin is its `primary_asn`.
+4. Its route is the most specific.
+5. Its AS path is the shortest.
+
+When two networks are as likely, nothing is suggested. The comparison also warns when the routes differ in prefix, origin or RPKI state. Both need [tables of routes](../../reference/complete-config.md#structured-output-configuration): text output can't be compared.
+
+### Latency between members
+
+On the members page, "Measure" runs the `members.latency` query type from each member to the `portal.probe` address of the others, one query at a time on a device. The times are the averages the devices report. Nothing is measured until a visitor asks, and each query counts in the `query_limit`. The member's rules must allow the addresses.
+
+### Events
+
+The members page lists the latest registrations, outages, returns, removals and maintenances. `hyperglass members events` shows them with details, such as the error, and with the decisions of administrators. The portal keeps the last 1000.
+
+```yaml title="config.yaml"
+members:
+    webhook:
+        provider: slack
+        host: https://hooks.example.com/services/portal
+```
+
+`provider` is `slack`, `msteams` or `generic`. The portal sends each event at its next check, at most `keepalive` later. It tries again for a day when the webhook fails.
 
 ### Limits
 

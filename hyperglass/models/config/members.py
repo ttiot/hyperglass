@@ -16,6 +16,8 @@ from pydantic import (
     FilePath,
     SecretStr,
     PositiveInt,
+    IPvAnyAddress,
+    IPvAnyNetwork,
     BeforeValidator,
     field_validator,
     model_validator,
@@ -26,6 +28,7 @@ from hyperglass.settings import Settings
 
 # Local
 from ..main import HyperglassModel
+from .logging import Http
 
 __all__ = ("MEMBER_ID_PATTERN", "Members", "Portal", "member_id")
 
@@ -108,6 +111,10 @@ class Portal(TokenModel):
     maintenance: t.Optional[str] = Field(None, min_length=1, max_length=256)
     # Name or ID of the device the portal queries when it asks every member at once.
     reference: t.Optional[str] = Field(None, min_length=1)
+    # The prefixes this network holds, for the portal to suggest it for their addresses.
+    prefixes: t.List[IPvAnyNetwork] = Field([], max_length=10_000)
+    # An address of this network that answers pings, for the portal to measure latency.
+    probe: t.Optional[IPvAnyAddress] = None
     # Holds the key that proves this member's identity. Created at the first start.
     key_file: t.Optional[Path] = None
     verify_ssl: bool = True
@@ -140,6 +147,10 @@ class Members(TokenModel):
     remove_after: Duration = Field(7 * 86400, ge=60)
     # Name of the query type that asks every member for a route. `null` hides the search.
     lookup: t.Optional[str] = "BGP Route"
+    # Name of the query type that measures the latency between members. `null` hides it.
+    latency: t.Optional[str] = "Ping"
+    # Where to send the members' arrivals, outages, returns and removals.
+    webhook: t.Optional[Http] = None
     # SQLite file with the registered members. It must survive a restart.
     database: t.Optional[Path] = None
     verify_ssl: bool = True

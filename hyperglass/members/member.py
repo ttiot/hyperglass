@@ -107,6 +107,8 @@ def build_catalogue(state: "HyperglassState") -> t.Tuple[bytes, str]:
         "organization": params.org_name,
         "primaryAsn": params.primary_asn,
         "reference": reference_device(params, state.ui_params.devices),
+        "prefixes": [str(prefix) for prefix in params.portal.prefixes] if params.portal else [],
+        "probe": str(params.portal.probe) if params.portal and params.portal.probe else None,
         "devices": [
             group.model_dump(mode="json", by_alias=True) for group in state.ui_params.devices
         ],
