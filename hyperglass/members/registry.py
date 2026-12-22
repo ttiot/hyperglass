@@ -285,7 +285,8 @@ class Registry:
             ).fetchall()
             for member in map(Member.from_row, rows):
                 if member.down_since is not None:
-                    if now - member.down_since > self.config.remove_after:
+                    # Nor can a member come back while the portal is stopped.
+                    if now - max(member.down_since, self.started) > self.config.remove_after:
                         db.execute("DELETE FROM members WHERE id = ?", (member.id,))
                         removed.append(member.id)
                 elif now - max(member.last_seen, self.started) > self.config.down_threshold:
