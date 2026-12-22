@@ -373,7 +373,8 @@ class Registry:
             ).fetchall()
             for member in map(Member.from_row, rows):
                 if member.down_since is not None:
-                    if now - member.down_since > self.config.remove_after:
+                    # Nor can a member come back while the portal is stopped.
+                    if now - max(member.down_since, self.started) > self.config.remove_after:
                         db.execute("DELETE FROM members WHERE id = ?", (member.id,))
                         self._record(db, member.id, member.name, "removed", "after a long outage")
                         removed.append(member.id)

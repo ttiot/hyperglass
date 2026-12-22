@@ -146,3 +146,14 @@ def test_catalogue_is_kept_when_unchanged(joined, registry):
     member = registry.get("rmp")
     assert (member.error, member.etag) == (None, '"1"')
     assert registry.catalogue("rmp")["organization"] == "Socle RMP"
+
+
+def test_a_stopped_portal_removes_no_member_when_it_starts(joined, registry, clock):
+    joined()
+    clock.now += 1000
+    assert registry.expire() == (["rmp"], [])
+    clock.now += registry.config.remove_after + 1
+    registry.started = clock.now
+    assert registry.expire() == ([], [])
+    clock.now += registry.config.remove_after + 1
+    assert registry.expire() == ([], ["rmp"])
