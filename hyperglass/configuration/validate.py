@@ -23,6 +23,7 @@ from .markdown import get_markdown
 __all__ = (
     "assemble_directives",
     "check_directive_ids",
+    "device_items",
     "init_devices",
     "init_directives",
     "init_files",
@@ -124,24 +125,30 @@ def assemble_directives(custom: t.Optional["Directives"] = None) -> "Directives"
     return builtins + custom
 
 
+def device_items(config: t.Any, *, required: bool = True) -> t.List[t.Dict[str, t.Any]]:
+    """Return the devices listed in a loaded devices file."""
+    items = None
+    if isinstance(config, dict):
+        # Support first matching main key name.
+        key = next((key for key in ("main", "devices", "routers") if key in config), None)
+        items = config.get(key)
+
+    if not items:
+        if not required:
+            return []
+        raise ConfigError("No devices are defined in devices file")
+    if not isinstance(items, (list, tuple)):
+        raise ConfigError("The devices file must hold a list of devices")
+    return list(items)
+
+
 def init_devices(*, required: bool = True) -> "Devices":
     """Validate & initialize devices.
 
     A portal can have no devices of its own: `required` is then `False`.
     """
-    devices_config = load_config("devices", required=required)
-    items = []
-
-    # Support first matching main key name.
-    for key in ("main", "devices", "routers"):
-        if key in devices_config:
-            items = devices_config[key]
-            break
-
-    if len(items) < 1 and required:
-        raise ConfigError("No devices are defined in devices file")
-
-    devices = Devices(*items)
+    config = load_config("devices", required=required)
+    devices = Devices(*device_items(config, required=required))
     log.debug("Initialized devices", devices=devices)
 
     return devices

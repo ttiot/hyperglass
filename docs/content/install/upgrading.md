@@ -78,7 +78,7 @@ Until you move them, the old files keep working: an installed unit keeps its `En
 
 ## Migrating from Hyperglass 2.0.4
 
-Back up `config.yaml`, `devices.yaml` and `directives.yaml` before upgrading. The service and configuration names remain `hyperglass`. Validate the configuration with `hyperglass onboard check` before exposing the upgraded service.
+Back up `config.yaml`, `devices.yaml` and `directives.yaml` before upgrading. The service and configuration names remain `hyperglass`. Validate the configuration with [`hyperglass config check`](../configure/index.md#check-the-files), and review the feature settings with `hyperglass onboard check`, before exposing the upgraded service.
 
 Hyperglass 3.0.0 adds these changes:
 
