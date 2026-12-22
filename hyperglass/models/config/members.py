@@ -106,6 +106,8 @@ class Portal(TokenModel):
     description: str = Field("", max_length=256)
     # While set, the portal shows this message and sends no query to this member.
     maintenance: t.Optional[str] = Field(None, min_length=1, max_length=256)
+    # Name or ID of the device the portal queries when it asks every member at once.
+    reference: t.Optional[str] = Field(None, min_length=1)
     # Holds the key that proves this member's identity. Created at the first start.
     key_file: t.Optional[Path] = None
     verify_ssl: bool = True
@@ -136,6 +138,8 @@ class Members(TokenModel):
     down_after: PositiveInt = 3
     # Time a member stays down before it is removed.
     remove_after: Duration = Field(7 * 86400, ge=60)
+    # Name of the query type that asks every member for a route. `null` hides the search.
+    lookup: t.Optional[str] = "BGP Route"
     # SQLite file with the registered members. It must survive a restart.
     database: t.Optional[Path] = None
     verify_ssl: bool = True

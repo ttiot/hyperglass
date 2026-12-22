@@ -23,6 +23,7 @@ A portal can have devices of its own. With `members.enable`, `devices.yaml` is o
 | `members.keepalive` | Duration | `30s` | Time between two signs of life of a member, from 5 seconds to 1 hour. The portal tells its members. |
 | `members.down_after` | Integer | `3` | Missed signs of life after which a member is down. At least 2. |
 | `members.remove_after` | Duration | `7d` | Time a member stays down before it is removed. At least 1 minute. |
+| `members.lookup` | String | `BGP Route` | Name of the query type that asks every member for a route. `null` hides the [search](#ask-every-member). |
 | `members.database` | String | `members.db` in the app directory | SQLite file with the registered members. Keep it on a volume. |
 | `members.verify_ssl` | Boolean | `true` | Verify the members' certificates. |
 | `members.ca_cert` | String | | CA certificate to trust for the members, as well as the system's. |
@@ -48,6 +49,7 @@ portal:
 | `portal.id` | String | From the name | Identifies the member on the portal: lower-case letters, digits and `-`. |
 | `portal.description` | String | | Text the portal shows with the member. |
 | `portal.maintenance` | String | | While set, the portal shows this message and sends no query to the member. |
+| `portal.reference` | String | The first with the query type | Name or ID of the device the portal queries when it [asks every member](#ask-every-member). |
 | `portal.key_file` | String | `portal.key` in the app directory | File with the key that proves the member's identity, created at the first start. Keep it on a volume. |
 | `portal.verify_ssl` | Boolean | `true` | Verify the portal's certificate. |
 | `portal.ca_cert` | String | | CA certificate to trust for the portal, as well as the system's. |
@@ -86,6 +88,12 @@ A member that lost its key file is refused, because its id belongs to the old ke
 - The token lets an instance register and read what a member offers: names of locations and query types, never addresses or credentials. Use HTTPS so it isn't sent in clear text.
 - Anyone who can use the portal can query its members through it. The members' rules still apply.
 - The database and the key file are created readable by their owner only.
+
+### Ask every member
+
+"Which networks see this address?", above the form, takes an address, a prefix or a hostname. It runs the `members.lookup` query type on one device of each available member: the one `portal.reference` names, or else the member's first with that query type.
+
+When a query for one target runs on several locations and at least one answers with a [table of routes](../../reference/complete-config.md#structured-output-configuration), a comparison above the results shows the route each location uses: the most specific of its active routes. A location with only a default route is not counted as having one, and one that could not answer shows its message. The link button copies the query with all its locations; opening it fills in the form, and the results are then queried again.
 
 ### Limits
 

@@ -29,6 +29,7 @@ COMMENTED = {
     "portal.id",
     "portal.description",
     "portal.maintenance",
+    "portal.reference",
     "portal.key_file",
     "portal.verify_ssl",
     "portal.ca_cert",

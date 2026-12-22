@@ -99,6 +99,7 @@ class UIMembers(HyperglassModel):
 
     enable: bool = False
     keepalive: int = 30
+    lookup: t.Optional[str] = None
 
 
 MemberState = t.Literal["up", "maintenance", "degraded", "down"]
@@ -120,6 +121,8 @@ class UIMember(HyperglassModel):
     last_seen: int
     locations: int
     logos: t.List[t.Literal["light", "dark"]] = []
+    # ID of the location to query when every member is asked.
+    reference: t.Optional[str] = None
     devices: t.List[UIDevices] = []
 
 

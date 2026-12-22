@@ -152,6 +152,7 @@ def _ui_member(portal: "PortalService", member: "Member", now: float) -> UIMembe
     state = portal.registry.state(member, now)
     catalogue = portal.registry.catalogue(member.id) or {}
     owner = UILocationMember(id=member.id, name=member.name, available=state == "up")
+    reference = catalogue.get("reference")
     devices = []
     for group in catalogue.get("devices", []):
         label = f"{member.name} / {group['group']}" if group.get("group") else member.name
@@ -184,6 +185,7 @@ def _ui_member(portal: "PortalService", member: "Member", now: float) -> UIMembe
         last_seen=max(0, int(now - member.last_seen)),
         locations=sum(len(group["locations"]) for group in devices),
         logos=list(catalogue.get("logos", {})),
+        reference=f"{member.id}{SEPARATOR}{reference}" if reference else None,
         devices=devices,
     )
 

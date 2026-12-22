@@ -9,6 +9,7 @@ import pytest
 
 # Project
 from hyperglass.members.portal import PortalService
+from hyperglass.models.api.members import Catalogue
 
 # Local
 from .conftest import AUTH, TOKEN, beat, catalogue
@@ -125,6 +126,13 @@ def test_list(portal, joined, registry):
     assert location["id"] == "rmp:paris"
     assert location["member"] == {"id": "rmp", "name": "RMP", "available": True}
     assert crs["devices"][0]["locations"][0]["member"]["available"] is False
+
+
+def test_reference(portal, joined, registry):
+    joined()
+    assert portal.get("/api/members").json()["members"][0]["reference"] is None
+    registry.reached("rmp", catalogue=Catalogue(**catalogue(reference="paris")), etag='"2"')
+    assert portal.get("/api/members").json()["members"][0]["reference"] == "rmp:paris"
 
 
 def test_logo(portal, joined):

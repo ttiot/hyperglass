@@ -87,6 +87,8 @@ class Catalogue(PeerModel):
     primary_asn: str = Field("", max_length=32)
     devices: t.List[CatalogueGroup] = []
     logos: t.Dict[t.Literal["light", "dark"], MemberLogo] = {}
+    # ID of the device to query when the portal asks every member.
+    reference: t.Optional[str] = None
 
 
 class RelayQuery(PeerModel):

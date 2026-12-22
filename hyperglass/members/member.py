@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from hyperglass.log import log
 from hyperglass.state import use_state
 from hyperglass.constants import __version__
+from hyperglass.exceptions.private import ConfigError
 from hyperglass.models.api.members import Heartbeat, HeartbeatReply
 from hyperglass.models.config.members import member_id
 
@@ -29,9 +30,17 @@ from .periodic import Periodic
 if t.TYPE_CHECKING:
     # Project
     from hyperglass.state import HyperglassState
+    from hyperglass.models.ui import UIDevices
+    from hyperglass.models.config.params import Params
     from hyperglass.models.config.members import Portal
 
-__all__ = ("HeartbeatSender", "build_catalogue", "heartbeat_task", "read_key")
+__all__ = (
+    "HeartbeatSender",
+    "build_catalogue",
+    "heartbeat_task",
+    "read_key",
+    "reference_device",
+)
 
 # Bytes. A bigger logo is left out.
 MAX_LOGO_SIZE = 256 * 1024
@@ -70,6 +79,22 @@ def _logo(path: Path) -> t.Optional[t.Dict[str, str]]:
     return {"mediaType": media_type or "", "data": base64.b64encode(data).decode()}
 
 
+def reference_device(params: "Params", devices: t.Iterable["UIDevices"]) -> t.Optional[str]:
+    """Return the ID of the device `portal.reference` names.
+
+    Raises:
+        ConfigError: There is no such device.
+    """
+    if params.portal is None or params.portal.reference is None:
+        return None
+    wanted = params.portal.reference
+    for group in devices:
+        for location in group.locations:
+            if wanted in (location.id, location.name):
+                return location.id
+    raise ConfigError("portal.reference: no device is named '{name}'", name=wanted)
+
+
 def build_catalogue(state: "HyperglassState") -> t.Tuple[bytes, str]:
     """Describe what this instance offers, as JSON, with its ETag.
 
@@ -81,6 +106,7 @@ def build_catalogue(state: "HyperglassState") -> t.Tuple[bytes, str]:
     catalogue = {
         "organization": params.org_name,
         "primaryAsn": params.primary_asn,
+        "reference": reference_device(params, state.ui_params.devices),
         "devices": [
             group.model_dump(mode="json", by_alias=True) for group in state.ui_params.devices
         ],

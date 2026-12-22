@@ -296,6 +296,19 @@ class Text(HyperglassModel):
     member_down: str = "Down"
     # On a location whose member can't be queried now.
     member_unavailable: str = "Unavailable"
+    # Portal: the search that asks every member, and the table that compares the routes of
+    # several locations (`{seen}` and `{total}` are formatted by Javascript).
+    lookup_title: str = "Which networks see this address?"
+    lookup_run: str = "Look up"
+    compare_title: str = "Comparison"
+    compare_seen: str = "{seen} of {total} have a route"
+    compare_status: str = "Status"
+    compare_route: str = "Route"
+    compare_default: str = "Default route only"
+    compare_none: str = "No route"
+    compare_running: str = "Querying"
+    compare_failed: str = "No result"
+    compare_other: str = "See the result"
     # Shared result page (`/?share=<id>`): its heading, the time of the result and the
     # link's expiry (`{time}` is formatted by Javascript), the text while it loads and
     # when it can't be loaded, and the buttons that leave it. Not found and unsupported

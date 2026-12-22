@@ -125,6 +125,9 @@ members:
   down_after: 3
   # Time a member stays down before it is removed. Default: 7d
   remove_after: "7d"
+  # Name of the query type that asks every member for a route. null hides the search.
+  # Default: BGP Route
+  lookup: "BGP Route"
   # SQLite file with the members. Keep it on a volume. Default: members.db in the
   # app directory
   database: "/etc/hyperglass/members.db"
@@ -144,6 +147,8 @@ members:
 #   description: "Paris backbone"
 #   # Shown on the portal, which then sends no query here.
 #   maintenance: "Router upgrade until 18:00"
+#   # The device to query when the portal asks every member.
+#   reference: "Paris 1"
 #   key_file: "/etc/hyperglass/portal.key"
 #   verify_ssl: true
 #   ca_cert: "/etc/hyperglass/ca.pem"
@@ -793,6 +798,18 @@ web:
     member_degraded: "Unreachable"
     member_down: "Down"
     member_unavailable: "Unavailable"
+    # Portal: the search that asks every member, and the comparison of their routes.
+    lookup_title: "Which networks see this address?"
+    lookup_run: "Look up"
+    compare_title: "Comparison"
+    compare_seen: "{seen} of {total} have a route"
+    compare_status: "Status"
+    compare_route: "Route"
+    compare_default: "Default route only"
+    compare_none: "No route"
+    compare_running: "Querying"
+    compare_failed: "No result"
+    compare_other: "See the result"
     # A result's Share button and its popover. Each time a visitor can keep the
     # link for (share.timeout_choices) is shown in the largest unit it is a whole
     # number of, with {count} in that unit.

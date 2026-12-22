@@ -162,6 +162,7 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
         __upstream_url__,
         __upstream_version__,
     )
+    from hyperglass.members.member import reference_device
 
     content_greeting = get_markdown(
         config=params.web.greeting,
@@ -178,7 +179,7 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
     _ui_params["web"]["logo"]["light_format"] = params.web.logo.light.suffix
     _ui_params["web"]["logo"]["dark_format"] = params.web.logo.dark.suffix
 
-    return UIParameters(
+    ui_params = UIParameters(
         **_ui_params,
         version=__version__,
         devices=devices.frontend(),
@@ -196,3 +197,6 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
             "traceroute_loss_threshold": TRACEROUTE_LOSS_THRESHOLD,
         },
     )
+    # A wrong name must fail here, not each time the portal reads what this member offers.
+    reference_device(params, ui_params.devices)
+    return ui_params

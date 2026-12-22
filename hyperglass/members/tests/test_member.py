@@ -3,6 +3,7 @@
 # Standard Library
 import stat
 import asyncio
+from types import SimpleNamespace
 
 # Third Party
 import httpx
@@ -10,8 +11,15 @@ import pytest
 
 # Project
 from hyperglass.log import log
-from hyperglass.members.member import HeartbeatSender, read_key, heartbeat_task
+from hyperglass.models.ui import UIDevices
+from hyperglass.members.member import (
+    HeartbeatSender,
+    read_key,
+    heartbeat_task,
+    reference_device,
+)
 from hyperglass.members.periodic import Periodic
+from hyperglass.exceptions.private import ConfigError
 from hyperglass.models.config.members import Portal
 
 # Local
@@ -143,3 +151,19 @@ def test_periodic_survives_an_error(messages):
 
     asyncio.run(Periodic("test", 10, run).tick())
     assert ("ERROR", "Periodic task failed") in messages
+
+
+@pytest.mark.parametrize(
+    ("reference", "expected"), [(None, None), ("Paris 1", "paris_1"), ("paris_1", "paris_1")]
+)
+def test_reference_device(config, reference, expected):
+    params = SimpleNamespace(portal=config.model_copy(update={"reference": reference}))
+    devices = [UIDevices(locations=[{"id": "paris_1", "name": "Paris 1"}])]
+    assert reference_device(params, devices) == expected
+    assert reference_device(SimpleNamespace(portal=None), devices) is None
+
+
+def test_reference_device_must_exist(config):
+    params = SimpleNamespace(portal=config.model_copy(update={"reference": "Lyon"}))
+    with pytest.raises(ConfigError, match="no device is named 'Lyon'"):
+        reference_device(params, [])

@@ -32,7 +32,11 @@ def test_off_by_default():
     params = Params()
     assert params.portal is None
     assert params.members.enable is False
-    assert params.frontend()["members"] == {"enable": False, "keepalive": 30}
+    assert params.frontend()["members"] == {
+        "enable": False,
+        "keepalive": 30,
+        "lookup": "BGP Route",
+    }
 
 
 def test_the_ui_never_gets_the_token():
