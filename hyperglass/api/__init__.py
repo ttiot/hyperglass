@@ -11,11 +11,15 @@ from litestar.openapi import OpenAPIConfig
 from litestar.exceptions import HTTPException, ValidationException
 from litestar.openapi.spec import Server
 from litestar.static_files import create_static_files_router
+from litestar.datastructures import State
 
 # Project
 from hyperglass.state import use_state
 from hyperglass.constants import __version__
 from hyperglass.exceptions import HyperglassError
+from hyperglass.members.member import heartbeat_task
+from hyperglass.members.portal import PortalService, MembersCollector
+from hyperglass.members.periodic import Periodic
 
 # Local
 from .share import share_read, share_create, share_delete
@@ -32,6 +36,7 @@ from .routes import (
     aspath_enrich,
     query_enrichment,
 )
+from .members import PORTAL_HANDLERS, portal_catalogue
 from .metrics import create_metrics
 from .middleware import COMPRESSION_CONFIG, recover_state, create_cors_config
 from .error_handlers import app_handler, http_handler, default_handler, validation_handler
@@ -127,9 +132,29 @@ def create_app() -> Litestar:
     if params.share.enable:
         route_handlers.extend((share_create, share_read, share_delete))
 
+    services: t.List[Periodic] = []
+    collectors = []
+    closers = []
+    app_state: t.Dict[str, t.Any] = {}
+
+    if params.portal is not None:
+        route_handlers.append(portal_catalogue)
+        services.append(heartbeat_task(params.portal, port=state.settings.port))
+        app_state["portal_config"] = params.portal
+
+    if params.members.enable:
+        portal = PortalService(params.members)
+        # Before the first request, and only once: workers import this one after another.
+        portal.registry.create()
+        route_handlers.extend(PORTAL_HANDLERS)
+        services.append(Periodic("members", params.members.keepalive, portal.sweep))
+        collectors.append(MembersCollector(portal.registry))
+        closers.append(portal.close)
+        app_state["portal"] = portal
+
     if params.metrics.enable:
         prometheus_config, metrics_controller = create_metrics(
-            params.metrics, exclude=("/api/health",)
+            params.metrics, exclude=("/api/health",), collectors=collectors
         )
         route_handlers.append(metrics_controller)
         middleware.append(prometheus_config.middleware)
@@ -149,8 +174,14 @@ def create_app() -> Litestar:
         on_startup=[
             check_redis,
             start_worker_logging(params.logging, debug=state.settings.debug),
+            *(service.start for service in services),
         ],
-        on_shutdown=[end_worker_logging],
+        on_shutdown=[
+            *(service.stop for service in services),
+            *closers,
+            end_worker_logging,
+        ],
+        state=State(app_state),
         before_request=recover_state,
         debug=state.settings.debug,
         cors_config=create_cors_config(state=state),

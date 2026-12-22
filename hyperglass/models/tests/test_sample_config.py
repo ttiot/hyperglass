@@ -15,8 +15,23 @@ from hyperglass.models.config.params import Params
 SAMPLE = Path(__file__).parents[3] / ".samples" / "sample_config.yaml"
 
 # Keys documented only in a comment: deprecated, ignored, or kill switches whose
-# only useful value turns a feature off.
+# only useful value turns a feature off, the alternative to another key, and the settings
+# of a portal's member, which would make the sample register with a portal.
 COMMENTED = {
+    "members.token_file",
+    "members.ca_cert",
+    "portal",
+    "portal.url",
+    "portal.token",
+    "portal.token_file",
+    "portal.address",
+    "portal.name",
+    "portal.id",
+    "portal.description",
+    "portal.maintenance",
+    "portal.key_file",
+    "portal.verify_ssl",
+    "portal.ca_cert",
     "messages.feature_not_enabled",
     "messages.invalid_query",
     "messages.invalid_field",

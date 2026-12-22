@@ -124,9 +124,12 @@ def assemble_directives(custom: t.Optional["Directives"] = None) -> "Directives"
     return builtins + custom
 
 
-def init_devices() -> "Devices":
-    """Validate & initialize devices."""
-    devices_config = load_config("devices", required=True)
+def init_devices(*, required: bool = True) -> "Devices":
+    """Validate & initialize devices.
+
+    A portal can have no devices of its own: `required` is then `False`.
+    """
+    devices_config = load_config("devices", required=required)
     items = []
 
     # Support first matching main key name.
@@ -135,7 +138,7 @@ def init_devices() -> "Devices":
             items = devices_config[key]
             break
 
-    if len(items) < 1:
+    if len(items) < 1 and required:
         raise ConfigError("No devices are defined in devices file")
 
     devices = Devices(*items)

@@ -142,6 +142,12 @@ class Messages(HyperglassModel):
         description="Returned with HTTP 422 when a [share](/configuration/config/share) was stored in a snapshot version this version of Hyperglass doesn't read.",
     )
 
+    member_unavailable: str = Field(
+        "{member} is not available right now.",
+        title="Member Unavailable",
+        description="Returned with HTTP 503 by a [portal](/configuration/config/portal) when the member a query is for is down, in maintenance or doesn't answer. `{member}` is its name.",
+    )
+
     def warn_deprecated(self) -> "Messages":
         """Warn once per deprecated message the operator sets explicitly.
 

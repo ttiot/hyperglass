@@ -20,6 +20,7 @@ from .cache import Cache
 from .quota import QueryLimit
 from .share import Share
 from .logging import Logging
+from .members import Portal, Members
 from .metrics import Metrics
 from .messages import Messages
 from .structured import Structured
@@ -103,6 +104,9 @@ class Params(ParamsPublic, HyperglassModel):
     logging: Logging = Field(default_factory=Logging)
     metrics: Metrics = Field(default_factory=Metrics)
     messages: Messages = Field(default_factory=Messages)
+    # The portal this instance registers with, and the members of this instance as a portal.
+    portal: t.Optional[Portal] = None
+    members: Members = Field(default_factory=Members)
     structured: Structured = Field(default_factory=Structured)
     web: Web = Field(default_factory=Web)
 
@@ -180,6 +184,7 @@ class Params(ParamsPublic, HyperglassModel):
                 "cache": {"show_text": ..., "timeout": ..., "refresh": {"enable"}},
                 # Whether results show a Share button, and its "keep for" choices (#561).
                 "share": {"enable", "remember_links", "timeout", "timeout_choices"},
+                "members": {"enable", "keepalive"},
                 "developer_mode": ...,
                 "primary_asn": ...,
                 "request_timeout": ...,

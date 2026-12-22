@@ -59,6 +59,12 @@ COMMANDS = (
     ("share", "list"),
     ("share", "delete"),
     ("share", "clear"),
+    ("members",),
+    ("members", "list"),
+    ("members", "approve"),
+    ("members", "block"),
+    ("members", "unblock"),
+    ("members", "remove"),
 )
 
 

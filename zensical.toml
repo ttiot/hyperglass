@@ -28,6 +28,7 @@ nav = [
       { "API docs" = "configure/config/api-docs.md" },
       { "Logging & webhooks" = "configure/config/logging.md" },
       { "Messages" = "configure/config/messages.md" },
+      { "Portal" = "configure/config/portal.md" },
       { "Share snapshots" = "configure/config/share.md" },
       { "Structured output" = "configure/config/structured-output.md" },
       { "Web UI" = "configure/config/web-ui.md" },

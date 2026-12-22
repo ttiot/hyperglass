@@ -28,6 +28,15 @@ class UIDirective(HyperglassModel):
     multiple: bool = False
 
 
+class UILocationMember(HyperglassModel):
+    """UI: the portal member a location belongs to."""
+
+    id: str
+    name: str
+    # Whether the portal can send it a query now.
+    available: bool
+
+
 class UILocation(HyperglassModel):
     """UI: Location (Device)."""
 
@@ -37,6 +46,8 @@ class UILocation(HyperglassModel):
     avatar: t.Optional[str] = None
     description: t.Optional[str] = None
     directives: t.List[UIDirective] = []
+    # Set on a portal, for the device of a member.
+    member: t.Optional[UILocationMember] = None
 
 
 class UIDevices(HyperglassModel):
@@ -83,6 +94,41 @@ class UIShare(HyperglassModel):
     timeout_choices: t.List[int]
 
 
+class UIMembers(HyperglassModel):
+    """UI: whether this instance is a portal, and how often to read its members."""
+
+    enable: bool = False
+    keepalive: int = 30
+
+
+MemberState = t.Literal["up", "maintenance", "degraded", "down"]
+
+
+class UIMember(HyperglassModel):
+    """UI: a member of the portal."""
+
+    id: str
+    name: str
+    description: str
+    organization: str
+    primary_asn: str
+    url: str
+    version: str
+    state: MemberState
+    maintenance: t.Optional[str] = None
+    # Seconds since the last sign of life, so the browser's clock doesn't matter.
+    last_seen: int
+    locations: int
+    logos: t.List[t.Literal["light", "dark"]] = []
+    devices: t.List[UIDevices] = []
+
+
+class UIMemberList(HyperglassModel):
+    """UI: response of `/api/members`."""
+
+    members: t.List[UIMember]
+
+
 class UIConstants(HyperglassModel):
     """UI: Backend constants the UI reads instead of repeating them."""
 
@@ -97,6 +143,7 @@ class UIParameters(ParamsPublic, HyperglassModel):
 
     cache: UICache
     share: UIShare
+    members: UIMembers = UIMembers()
     web: WebPublic
     messages: Messages
     version: str
