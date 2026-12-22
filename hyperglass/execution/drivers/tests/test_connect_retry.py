@@ -13,7 +13,11 @@ from paramiko.ssh_exception import SSHException
 from hyperglass.exceptions.public import AuthError, ScrapeError, DeviceTimeout
 from hyperglass.execution.drivers import ssh_netmiko
 
-PARAMS = SimpleNamespace(request_timeout=90, logging=SimpleNamespace(session_log=False))
+PARAMS = SimpleNamespace(
+    request_timeout=90,
+    logging=SimpleNamespace(session_log=False),
+    ssh_host_keys=SimpleNamespace(mode="ignore"),
+)
 
 
 def _wrapped(cause: BaseException) -> NetMikoTimeoutException:

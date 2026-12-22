@@ -29,6 +29,7 @@ nav = [
       { "Logging & webhooks" = "configure/config/logging.md" },
       { "Messages" = "configure/config/messages.md" },
       { "Share snapshots" = "configure/config/share.md" },
+      { "SSH host keys" = "configure/config/ssh-host-keys.md" },
       { "Structured output" = "configure/config/structured-output.md" },
       { "Web UI" = "configure/config/web-ui.md" },
     ] },

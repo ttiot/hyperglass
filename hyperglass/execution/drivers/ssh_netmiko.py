@@ -11,6 +11,7 @@ import random
 import typing as t
 from typing import Iterable
 from datetime import UTC, datetime
+from functools import partial
 from contextvars import ContextVar
 
 # Third Party
@@ -34,7 +35,13 @@ from hyperglass.models.config.credential import PasswordFileError
 from .ssh import SSHConnection
 from ..pool import run_session
 from ._common import command_error
-from ._legacy_ssh import legacy_session_class, needs_legacy_algorithms
+from ._host_keys import PUBLIC_MESSAGE, HostKeyError, verified_transport
+from ._legacy_ssh import (
+    LegacyTransport,
+    session_class,
+    legacy_session_class,
+    needs_legacy_algorithms,
+)
 
 if t.TYPE_CHECKING:
     # Project
@@ -154,13 +161,22 @@ def connect_with_retry(
 
 
 def open_session(
-    driver_kwargs: t.Dict[str, t.Any], disable_paging: bool, legacy_algorithms: bool = False
+    driver_kwargs: t.Dict[str, t.Any],
+    disable_paging: bool,
+    legacy_algorithms: bool = False,
+    verify: t.Optional[t.Callable[[t.Type[paramiko.Transport]], t.Type[paramiko.Transport]]] = None,
 ) -> t.Any:
     """Open a netmiko session. Without paging commands, connect after replacing them.
 
     With `legacy_algorithms`, the session also offers SHA-1 key exchange and `ssh-rsa` (#418).
+    `verify` turns a transport class into one that checks the device's host key.
     """
-    if legacy_algorithms and driver_kwargs["device_type"] in platforms:
+    if verify is not None and driver_kwargs["device_type"] in platforms:
+        transport = verify(LegacyTransport if legacy_algorithms else paramiko.Transport)
+        session = session_class(
+            ssh_dispatcher(driver_kwargs["device_type"]), transport, "Verified"
+        )(**driver_kwargs)
+    elif legacy_algorithms and driver_kwargs["device_type"] in platforms:
         session = legacy_session_class(ssh_dispatcher(driver_kwargs["device_type"]))(
             **driver_kwargs
         )
@@ -305,6 +321,34 @@ def collect_commands(
 class NetmikoConnection(SSHConnection):
     """Handle a device connection via Netmiko."""
 
+    def _open_session(self, driver_kwargs: t.Dict[str, t.Any], params, legacy: bool) -> t.Any:
+        """Log in to the device once its host key is verified, and retry a dropped session."""
+        # The device's own address: behind a proxy, netmiko connects to the tunnel's local end.
+        verify = partial(
+            verified_transport,
+            config=params.ssh_host_keys,
+            address=self.device._target,
+            port=self.device.port,
+        )
+        try:
+            # Half the request timeout at most, so the query keeps time to run.
+            return connect_with_retry(
+                lambda: open_session(
+                    driver_kwargs,
+                    self.device.disable_paging,
+                    legacy,
+                    verify if params.ssh_host_keys.mode != "ignore" else None,
+                ),
+                device_connect_retries(self.device),
+                params.request_timeout / 2,
+                device=self.device.name,
+            )
+        except HostKeyError as error:
+            log.bind(device=self.device.name, error=str(error)).error(
+                "Refused the device's SSH host key"
+            )
+            raise ScrapeError(error=HostKeyError(PUBLIC_MESSAGE), device=self.device) from error
+
     async def collect(self, host: str = None, port: int = None) -> Iterable:
         """Connect directly to a device.
 
@@ -351,13 +395,7 @@ class NetmikoConnection(SSHConnection):
         def _netmiko_connect():
             """Execute blocking netmiko operations in a separate thread."""
             try:
-                # Half the request timeout at most, so the query keeps time to run.
-                nm_connect_direct = connect_with_retry(
-                    lambda: open_session(driver_kwargs, self.device.disable_paging, legacy),
-                    device_connect_retries(self.device),
-                    params.request_timeout / 2,
-                    device=self.device.name,
-                )
+                nm_connect_direct = self._open_session(driver_kwargs, params, legacy)
                 return collect_commands(
                     nm_connect_direct,
                     self.device.platform,

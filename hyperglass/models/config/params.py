@@ -23,6 +23,7 @@ from .logging import Logging
 from .metrics import Metrics
 from .messages import Messages
 from .structured import Structured
+from .ssh_host_keys import SshHostKeys
 
 Localhost = t.Literal["localhost"]
 
@@ -99,6 +100,7 @@ class Params(ParamsPublic, HyperglassModel):
     cache: Cache = Field(default_factory=Cache)
     query_limit: QueryLimit = Field(default_factory=QueryLimit)
     share: Share = Field(default_factory=Share)
+    ssh_host_keys: SshHostKeys = Field(default_factory=SshHostKeys)
     docs: Docs = Field(default_factory=Docs)
     logging: Logging = Field(default_factory=Logging)
     metrics: Metrics = Field(default_factory=Metrics)

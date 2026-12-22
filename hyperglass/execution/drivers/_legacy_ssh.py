@@ -112,13 +112,20 @@ def needs_legacy_algorithms(error: BaseException) -> bool:
     return any(text in str(error) for text in INCOMPATIBLE_PEER)
 
 
-@lru_cache(maxsize=None)
-def legacy_session_class(base: t.Type["BaseConnection"]) -> t.Type["BaseConnection"]:
-    """Return a subclass of a netmiko connection class that connects with `LegacyTransport`."""
+def session_class(
+    base: t.Type["BaseConnection"], transport: t.Type[paramiko.Transport], prefix: str
+) -> t.Type["BaseConnection"]:
+    """Return a subclass of a netmiko connection class that connects with another transport."""
 
     def _connect_params_dict(self) -> t.Dict[str, t.Any]:
         params = base._connect_params_dict(self)
-        params["transport_factory"] = LegacyTransport
+        params["transport_factory"] = transport
         return params
 
-    return type(f"Legacy{base.__name__}", (base,), {"_connect_params_dict": _connect_params_dict})
+    return type(f"{prefix}{base.__name__}", (base,), {"_connect_params_dict": _connect_params_dict})
+
+
+@lru_cache(maxsize=None)
+def legacy_session_class(base: t.Type["BaseConnection"]) -> t.Type["BaseConnection"]:
+    """Return a subclass of a netmiko connection class that connects with `LegacyTransport`."""
+    return session_class(base, LegacyTransport, "Legacy")
