@@ -4,7 +4,7 @@ When devices sit behind a jump box or other intermediary server, Hyperglass can 
 
 | Parameter          | Type    | Default Value | Description                                                                          |
 | :----------------- | :------ | :------------ | :----------------------------------------------------------------------------------- |
-| `proxy.address`    | String  |               | IPv4 address, IPv6 address, or hostname of SSH proxy. A hostname must resolve when Hyperglass starts. |
+| `proxy.address`    | String  |               | IPv4 address, IPv6 address, or hostname of SSH proxy. Hyperglass logs a warning at startup for a hostname that does not resolve. |
 | `proxy.port`       | Number  | `22`          | TCP port to use for connecting to the SSH proxy.                                     |
 | `proxy.platform`   | String  | `linux_ssh`   | Optional. Currently, only `linux_ssh` is supported. |
 | `proxy.credential` | Mapping |               | Mapping/dict of a [credential configuration](credentials.md). |

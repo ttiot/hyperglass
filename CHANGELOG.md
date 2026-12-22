@@ -23,6 +23,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - A query through an SSH proxy whose tunnel fails to open ends in a connection error. The error handler did not cover the moment the tunnel connects, and read `proxy.name`, which a proxy does not have, so the query ended in the general error message instead, and the log had no `Failed to connect to device via proxy` line. The log line now names the proxy's address. ([#850](https://github.com/hyperglass-community/hyperglass/issues/850))
 - An error message that quotes a value with a regular expression character, such as `eth[`, no longer breaks the results page.
 - A directive without `multiple` refuses a list of several targets. A pattern rule accepted the whole list, whatever `max_targets` allows, and sent it to the device in one command. A target can have at most 1024 characters, and the body of `POST /api/query` at most 1 MiB.
+- A rule condition that is a malformed prefix, such as `10.0.0.1/16` or `10.0.0.0/33`, stops startup with an error. It was read as a regular expression that matches nothing, so a `deny` rule with a typo let every target through. **Check your rules before you upgrade.**
+- A `deny` rule with `condition: null` refuses every target. It accepted every target.
+- Two devices whose names give the same id, such as `Paris (1)` and `Paris 1`, stop startup with an error. Every query for the second ran on the first.
+- An unknown option in a device's `directives`, such as `builtin: false` for `builtins: false`, stops startup with an error. It was ignored, which left the built-in directives enabled. Unknown directive ids, built-in names and plugin files are logged as warnings.
+- A device or proxy hostname that does not resolve at startup is logged as a warning, and the other devices work. It stopped Hyperglass.
 
 ## 3.0.0 - 2026-12-11
 

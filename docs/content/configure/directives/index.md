@@ -18,7 +18,7 @@ Each directive has the following options:
 | `rules`              | List of Rules   | One rule with no validation | List of [rule configs](#rules)                                                                                                                                             |
 | `field`              | Mapping         |               | Required. Mapping/dict of [fields config](#fields). Set `null` for a directive without an input field.                                                                    |
 | `info`               | String          |               | File path to markdown-formatted help information about the directive. The file must exist.                                                                                 |
-| `plugins`            | List of Strings |               | File names of [plugins](../../extend/plugins.md) to use with this directive. The files must be in the `plugins` folder of the Hyperglass app directory. The extension is optional. |
+| `plugins`            | List of Strings |               | File names of [plugins](../../extend/plugins.md) to use with this directive. The files must be in the `plugins` folder of the Hyperglass app directory. The extension is optional. A missing file is logged as a warning and does not run. |
 | `groups`             | List of Strings |               | List of names by which directives are grouped in the UI.                                                                                                                   |
 | `multiple`           | Boolean         | `false`       | Command supports receiving multiple values. For example, Cisco IOS's `show ip bgp community` accepts multiple communities as arguments. See [several targets](#several-targets). |
 | `multiple_separator` | String          | `" "`         | String by which multiple values are separated. For example, a list of values `[65001, 65002, 65003]` would be rendered as `65001 65002 65003` for when the command is run. |
@@ -65,7 +65,7 @@ A rule is a way of saying "if a query target matches the rule's conditions, run 
 
 | Parameter   | Type            | Default Value | Description                                                                                    |
 | :---------- | :-------------- | :------------ | :--------------------------------------------------------------------------------------------- |
-| `condition` | String          |               | IP prefix in which the target must be contained, or a regular expression the target must match. `null` disables validation. |
+| `condition` | String          |               | IP prefix in which the target must be contained, or a regular expression the target must match. A malformed prefix, such as `10.0.0.1/16` with host bits set, stops startup. `null` matches every target. |
 | `action`    | String          | permit        | `permit` or `deny` the directive target when this rule is matched.                             |
 | `commands`  | List of Strings |               | Commands to run when this rule matches. `{target}` is replaced with the query target, and `{mask}` with its IPv4 netmask. Other placeholders are filled from device `attrs` or directive [variables](#variables). `command` is an alias for one command. |
 | `vrf_command` | String | | Single command form used when the device has `vrf` set. Use `{vrf}` for the validated VRF name. |
