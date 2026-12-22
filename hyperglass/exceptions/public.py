@@ -278,3 +278,41 @@ class ShareUnsupported(ShareError, template="share_unsupported", level="warning"
     """Raised for a share stored in a snapshot version this version can't read."""
 
     _status_code = 422
+
+
+class MemberNotFound(NotFound):
+    """Raised when a portal has no member, or a member no location, with an id."""
+
+    def __init__(self, member: str) -> None:
+        """Initialize a NotFound error for a member's location."""
+        # Project
+        from hyperglass.state import use_state
+
+        super().__init__(type=use_state("params").web.text.query_location, name=member)
+
+    @property
+    def status_code(self) -> int:
+        """Return HTTP 404, Not Found."""
+        return 404
+
+
+class MemberUnavailable(PublicHyperglassError, template="member_unavailable", level="warning"):
+    """Raised when a portal can't send a query to a member."""
+
+    def __init__(self, *, member: str) -> None:
+        """Name the member in the message."""
+        super().__init__(member=member)
+
+    @property
+    def status_code(self) -> int:
+        """Return HTTP 503, Service Unavailable."""
+        return 503
+
+
+class MemberTimeout(PublicHyperglassError, template="request_timeout", level="danger"):
+    """Raised when a member doesn't answer a query in time."""
+
+    @property
+    def status_code(self) -> int:
+        """Return HTTP 504, Gateway Timeout."""
+        return 504

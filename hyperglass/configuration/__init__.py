@@ -43,7 +43,7 @@ def init_user_config(
         pipeline.set(keys.PARAMS, _params)
         pipeline.set(keys.DIRECTIVES, _directives)
 
-    _devices = devices or init_devices()
+    _devices = devices or init_devices(required=not _params.members.enable)
     ui_params = init_ui_params(params=_params, devices=_devices)
     with state.cache.pipeline() as pipeline:
         pipeline.set(keys.DEVICES, _devices)

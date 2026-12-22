@@ -173,8 +173,10 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
   }, [device, form.queryType, getDirective]);
   // Offer a share only for a result the server would share: a success whose enrichment
   // has finished, from a directive that retains its results.
+  // This server holds its own results only, not those of a portal's member.
   const shareable =
     share.enable &&
+    !device?.member &&
     retains &&
     !isError &&
     query.data !== undefined &&

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useConfig } from '~/context';
 import type { FormQuery } from '~/types';
 import { fetchWithTimeout } from '~/util';
+import { useDevice } from './use-device';
 import { useFormState } from './use-form-state';
 
 type LGQueryKey = [string, FormQuery];
@@ -68,7 +69,10 @@ export function useLGQuery(
   query: FormQuery,
   options: LGQueryOptions = {} as LGQueryOptions,
 ): LGQueryResult {
-  const { requestTimeout, cache } = useConfig();
+  const { requestTimeout, cache, members } = useConfig();
+  const getDevice = useDevice();
+  // Set for a location of a portal's member: the portal sends its queries to the member.
+  const memberId = getDevice(query.queryLocation)?.member?.id;
   // Set by `requery` and read by the next request only. `force` stays out of the query
   // key: `back()`, `reset()` and the enrichment polling rebuild the key from the form
   // values, and a forced result must replace the unforced one under that key.
@@ -77,8 +81,23 @@ export function useLGQuery(
   const runQuery: QueryFunction<QueryResponse, LGQueryKey> = async (
     ctx: QueryFunctionContext<LGQueryKey>,
   ): Promise<QueryResponse> => {
-    const [url, data] = ctx.queryKey;
-    const { queryLocation, queryTarget, queryType, queryVariables = {} } = data;
+    const [, data] = ctx.queryKey;
+    const { queryTarget, queryVariables = {} } = data;
+    let [url] = ctx.queryKey;
+    let { queryLocation, queryType } = data;
+    if (members.enable) {
+      // Instances don't know each other's directives, so send the location's own directive
+      // of the chosen query type's name. The form's id is the first location's.
+      const name = useFormState.getState().getDirective()?.name;
+      const own = getDevice(queryLocation)?.directives;
+      if (own !== undefined && !own.some(d => d.id === queryType)) {
+        queryType = own.find(d => d.name === name)?.id ?? queryType;
+      }
+    }
+    if (memberId !== undefined) {
+      url = `/api/members/${memberId}/query`;
+      queryLocation = queryLocation.slice(memberId.length + 1);
+    }
     const force = forceNext.current;
     forceNext.current = false;
     const res = await fetchWithTimeout(
@@ -148,6 +167,7 @@ export function useLGQuery(
       return undefined;
     }
 
+    const base = memberId === undefined ? '/api/query' : `/api/members/${memberId}/query`;
     const controller = new AbortController();
     let polling = false;
     let polls = 0;
@@ -161,7 +181,7 @@ export function useLGQuery(
         window.clearInterval(interval);
       }
       try {
-        const response = await fetch(`/api/query/${encodeURIComponent(enrichmentId)}/enrichment`, {
+        const response = await fetch(`${base}/${encodeURIComponent(enrichmentId)}/enrichment`, {
           signal: controller.signal,
           cache: 'no-store',
         });
@@ -228,6 +248,7 @@ export function useLGQuery(
       window.clearInterval(interval);
     };
   }, [
+    memberId,
     pollKey,
     queryLocation,
     queryClient,

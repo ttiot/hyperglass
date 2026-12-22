@@ -501,6 +501,7 @@ Customize almost all text displayed in the user interface.
 | `web.text.subtitle` | String | `Network Looking Glass` | Subtitle text. Maximum 32 characters. |
 | `web.text.query_location` | String | `Location` | Label for location/router selection field. |
 | `web.text.query_type` | String | `Query Type` | Label for query type selection field. |
+| `web.text.all_locations` | String | `All locations` | Checkbox that selects the locations of every group, when there are several. |
 | `web.text.query_target` | String | `Target` | Label for target input field. |
 | `web.text.target_number` | String | `{field} {number}` | Accessible name of each target's input when a query type takes several targets. `{field}` is `web.text.query_target` and `{number}` the target's position. |
 | `web.text.add_target` | String | `Add {field}` | Button that adds a target when a query type takes several targets. `{field}` is `web.text.query_target`. |

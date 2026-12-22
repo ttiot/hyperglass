@@ -24,6 +24,7 @@ Hyperglass keeps user-facing messages configurable so each deployment can descri
 | `messages.share_unsupported`    | String | This shared result was saved in a format this version can't show. | Returned with HTTP 422 for a share stored in a snapshot version this version doesn't read. |
 | `messages.request_timeout`      | String | Request timed out.                                       | Displayed when the [`request_timeout`](index.md#top-level-parameters) time expires. |
 | `messages.target_not_allowed`   | String | {target} is not allowed.                               | Displayed when a query target is implicitly denied by a configured rule. `{target}` will be used to display the denied query target. |
+| `messages.member_unavailable` | String | {member} is not available right now. | Shown on a [portal](portal.md) when the member to query is down or in maintenance. |
 | `messages.feature_not_enabled` | String | {feature} is not enabled. | Deprecated. Accepted but not displayed. Setting it logs a warning at startup. No removal release is scheduled. |
 | `messages.invalid_field` | String | {input} is an invalid {field}. | Deprecated. Accepted but not displayed. Setting it logs a warning at startup. No removal release is scheduled. |
 | `messages.invalid_query` | String | {target} is not a valid {query_type} target. | Deprecated. Accepted but not displayed. Setting it logs a warning at startup. No removal release is scheduled. |

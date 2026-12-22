@@ -6,7 +6,8 @@
 /**
  * Every model the UI receives from the backend.
  */
-export type UISchema = UIParameters | QueryResponse | BGPRouteTable | TracerouteResult;
+export type UISchema =
+  UIParameters | UIMemberList | QueryResponse | BGPRouteTable | TracerouteResult;
 
 /**
  * UI Configuration Parameters.
@@ -21,6 +22,7 @@ export interface UIParameters {
    * Most targets one query can include for a directive with `multiple`. The form stops offering another target at this limit, and the backend refuses a longer list.
    */
   maxTargets: number;
+  members: UIMembers;
   messages: Messages;
   /**
    * Your organization's name. This field is used in the UI & API documentation to set fields such as `<meta/>` HTML tags for SEO and the terms & conditions footer component.
@@ -102,6 +104,7 @@ export interface UILocation {
   directives: UIDirective[];
   group: string | null;
   id: string;
+  member: UILocationMember | null;
   name: string;
 }
 /**
@@ -124,6 +127,23 @@ export interface UIDirective {
   variables: {
     [k: string]: unknown;
   }[];
+}
+/**
+ * UI: the portal member a location belongs to.
+ */
+export interface UILocationMember {
+  available: boolean;
+  id: string;
+  name: string;
+}
+/**
+ * UI: whether this instance is a portal, and how often to read its members.
+ */
+export interface UIMembers {
+  enable: boolean;
+  keepalive: number;
+  latency: string | null;
+  lookup: string | null;
 }
 /**
  * Validation model for params.messages.
@@ -158,6 +178,10 @@ export interface Messages {
    * Deprecated: accepted but not displayed, and removed in 4.0. Displayed when a query target's value is invalid in relation to the corresponding query type. `{target}` and `{query_type}` may be used to display the invalid target and corresponding query type.
    */
   invalidQuery: string;
+  /**
+   * Returned with HTTP 503 by a [portal](/configuration/config/portal) when the member a query is for is down, in maintenance or doesn't answer. `{member}` is its name.
+   */
+  memberUnavailable: string;
   /**
    * Displayed when no a required field is not specified. `{field}` may be used to display the `display_name` of the field that was omitted.
    */
@@ -334,6 +358,7 @@ export interface OpenGraph {
  */
 export interface Text {
   addTarget: string;
+  allLocations: string;
   asPathAsn: string;
   asPathInternal: string;
   asPathIxp: string;
@@ -343,6 +368,16 @@ export interface Text {
   asSetOriginTooltip: string;
   cacheIcon: string;
   cachePrefix: string;
+  compareDefault: string;
+  compareDiffers: string;
+  compareFailed: string;
+  compareNone: string;
+  compareOther: string;
+  compareRoute: string;
+  compareRunning: string;
+  compareSeen: string;
+  compareStatus: string;
+  compareTitle: string;
   completeTime: string;
   copiedActive: string;
   copiedCandidate: string;
@@ -353,6 +388,15 @@ export interface Text {
   copiedTraceroute: string;
   copyLink: string;
   copyOutput: string;
+  eventBack: string;
+  eventDown: string;
+  eventMaintenance: string;
+  eventMaintenanceEnded: string;
+  eventReachable: string;
+  eventRegistered: string;
+  eventRemoved: string;
+  eventUnreachable: string;
+  eventsTitle: string;
   firstPage: string;
   fitNodes: string;
   fqdnError: string;
@@ -379,7 +423,27 @@ export interface Text {
   ipLookupNotice: string;
   ipSelect: string;
   lastPage: string;
+  latencyFrom: string;
+  latencyNone: string;
+  latencyRun: string;
+  latencyTitle: string;
   linkCopied: string;
+  lookupRun: string;
+  lookupTitle: string;
+  memberDegraded: string;
+  memberDown: string;
+  memberMaintenance: string;
+  memberUnavailable: string;
+  memberUp: string;
+  membersBack: string;
+  membersEmpty: string;
+  membersError: string;
+  membersLastSeen: string;
+  membersLocations: string;
+  membersOpen: string;
+  membersTitle: string;
+  membersVersion: string;
+  membersVisit: string;
   nextPage: string;
   noCommonQueryTypes: string;
   noCommunities: string;
@@ -446,6 +510,13 @@ export interface Text {
   sharesTitle: string;
   submitQuery: string;
   subtitle: string;
+  suggestDeclared: string;
+  suggestOnly: string;
+  suggestOrigin: string;
+  suggestPath: string;
+  suggestRun: string;
+  suggestSpecific: string;
+  suggestTitle: string;
   targetNumber: string;
   title: string;
   titleMode: 'logo_only' | 'text_only' | 'logo_subtitle' | 'all';
@@ -508,6 +579,51 @@ export interface ThemeFonts {
   body: string;
   download: boolean;
   mono: string;
+}
+/**
+ * UI: response of `/api/members`.
+ */
+export interface UIMemberList {
+  events: UIMemberEvent[];
+  members: UIMember[];
+}
+/**
+ * UI: something that happened to a member.
+ */
+export interface UIMemberEvent {
+  age: number;
+  id: number;
+  kind:
+    | 'registered'
+    | 'down'
+    | 'back'
+    | 'removed'
+    | 'unreachable'
+    | 'reachable'
+    | 'maintenance'
+    | 'maintenance_ended';
+  name: string;
+}
+/**
+ * UI: a member of the portal.
+ */
+export interface UIMember {
+  description: string;
+  devices: UIDevices[];
+  id: string;
+  lastSeen: number;
+  locations: number;
+  logos: ('light' | 'dark')[];
+  maintenance: string | null;
+  name: string;
+  organization: string;
+  prefixes: string[];
+  primaryAsn: string;
+  probe: string | null;
+  reference: string | null;
+  state: 'up' | 'maintenance' | 'degraded' | 'down';
+  url: string;
+  version: string;
 }
 /**
  * Looking glass response

@@ -141,6 +141,8 @@ class Text(HyperglassModel):
     subtitle: str = Field(default="Network Looking Glass", max_length=32)
     query_location: str = "Location"
     query_type: str = "Query Type"
+    # Selects the locations of every group.
+    all_locations: str = "All locations"
     query_target: str = "Target"
     # Several targets, for a directive with `multiple`: the accessible name of each
     # target's input, the button that adds a target, and the button that removes one
@@ -277,6 +279,58 @@ class Text(HyperglassModel):
     history_new_target: str = "New target"
     history_location_unavailable: str = "No longer available: {locations}"
     history_variable_unavailable: str = "No longer available: {value}"
+    # Portal: the page with a card for each member, and the button that opens it
+    # (`{title}`, `{available}` and `{total}` are formatted by Javascript).
+    members_title: str = "Networks"
+    members_open: str = "{title} ({available} of {total} available)"
+    members_back: str = "Back"
+    members_visit: str = "Open its looking glass"
+    members_empty: str = "No network is registered yet."
+    members_error: str = "The networks could not be loaded. Please try again later."
+    members_locations: str = "Locations"
+    members_version: str = "Version"
+    members_last_seen: str = "Last seen"
+    member_up: str = "Available"
+    member_maintenance: str = "Maintenance"
+    member_degraded: str = "Unreachable"
+    member_down: str = "Down"
+    # On a location whose member can't be queried now.
+    member_unavailable: str = "Unavailable"
+    # Portal: the search that asks every member, and the table that compares the routes of
+    # several locations (`{seen}` and `{total}` are formatted by Javascript).
+    lookup_title: str = "Which networks see this address?"
+    lookup_run: str = "Look up"
+    compare_title: str = "Comparison"
+    compare_seen: str = "{seen} of {total} have a route"
+    compare_status: str = "Status"
+    compare_route: str = "Route"
+    compare_default: str = "Default route only"
+    compare_none: str = "No route"
+    compare_running: str = "Querying"
+    compare_failed: str = "No result"
+    compare_other: str = "See the result"
+    # Portal: the network it suggests, the latency between members and their events.
+    suggest_title: str = "Suggested network"
+    suggest_declared: str = "{prefix} is declared by {member}"
+    suggest_origin: str = "{member} originates this route"
+    suggest_only: str = "Only {member} has a route"
+    suggest_specific: str = "{member} has the most specific route, {prefix}"
+    suggest_path: str = "{member} has the shortest AS path"
+    suggest_run: str = "Query {member} only"
+    compare_differs: str = "These locations disagree on: {fields}"
+    latency_title: str = "Latency between members"
+    latency_run: str = "Measure"
+    latency_from: str = "From"
+    latency_none: str = "No result"
+    events_title: str = "Recent events"
+    event_registered: str = "Registered"
+    event_down: str = "Down"
+    event_back: str = "Back"
+    event_removed: str = "Removed"
+    event_unreachable: str = "Unreachable"
+    event_reachable: str = "Reachable again"
+    event_maintenance: str = "Maintenance"
+    event_maintenance_ended: str = "Maintenance ended"
     # Shared result page (`/?share=<id>`): its heading, the time of the result and the
     # link's expiry (`{time}` is formatted by Javascript), the text while it loads and
     # when it can't be loaded, and the buttons that leave it. Not found and unsupported

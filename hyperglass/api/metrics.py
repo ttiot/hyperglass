@@ -6,15 +6,25 @@ inflate label cardinality by submitting arbitrary locations or query types.
 """
 
 # Standard Library
+import os
 import re
 import typing as t
 import functools
 
 # Third Party
-from litestar import Request
+from litestar import Request, Response, get
 from redis.exceptions import TimeoutError as RedisTimeoutError
 from redis.exceptions import ConnectionError as RedisConnectionError
-from prometheus_client import Gauge, Counter, Histogram
+from prometheus_client import (
+    REGISTRY,
+    CONTENT_TYPE_LATEST,
+    Gauge,
+    Counter,
+    Histogram,
+    CollectorRegistry,
+    multiprocess,
+    generate_latest,
+)
 from litestar.exceptions import HTTPException
 from litestar.plugins.prometheus import PrometheusConfig, PrometheusController
 
@@ -27,6 +37,9 @@ from hyperglass.exceptions import HyperglassError
 from .middleware import skip_state_recovery
 
 if t.TYPE_CHECKING:
+    # Third Party
+    from prometheus_client.registry import Collector
+
     # Project
     from hyperglass.models.api import Query
     from hyperglass.models.config.metrics import Metrics
@@ -36,6 +49,7 @@ __all__ = (
     "UNKNOWN",
     "create_metrics",
     "error_reason",
+    "record_member_query",
     "record_query_cache",
     "record_query_duration",
     "record_query_error",
@@ -97,6 +111,17 @@ STRUCTURED_FALLBACKS = Counter(
     "hyperglass_structured_fallbacks",
     "Structured replies that could not be parsed and were returned as text, by platform.",
     ("platform",),
+)
+MEMBER_QUERIES = Counter(
+    "hyperglass_member_queries",
+    "Queries a portal sent to its members, by outcome (success, error, unavailable or timeout).",
+    ("member", "status"),
+)
+MEMBER_QUERY_DURATION = Histogram(
+    "hyperglass_member_query_duration_seconds",
+    "Time members took to answer the portal's queries.",
+    ("member",),
+    buckets=_QUERY_DURATION_BUCKETS,
 )
 BUILD_INFO = Gauge(
     "hyperglass_build_info",
@@ -180,6 +205,18 @@ def record_query_success(request: Request) -> None:
 
 
 @_never_raise
+def record_member_query(
+    member: str,
+    status: t.Literal["success", "error", "unavailable", "timeout"],
+    seconds: t.Optional[float] = None,
+) -> None:
+    """Record a query a portal sent to a member; `seconds` if the member answered."""
+    MEMBER_QUERIES.labels(member, status).inc()
+    if seconds is not None:
+        MEMBER_QUERY_DURATION.labels(member).observe(seconds)
+
+
+@_never_raise
 def record_share(operation: t.Literal["create", "read", "delete"], result: str) -> None:
     """Record the result of a share request; `result` is one of a fixed set per operation."""
     SHARES.labels(operation, result).inc()
@@ -209,9 +246,32 @@ def record_query_error(request: Request, exc: BaseException) -> None:
 
 
 def create_metrics(
-    config: "Metrics", *, exclude: t.Sequence[str] = ()
+    config: "Metrics",
+    *,
+    exclude: t.Sequence[str] = (),
+    collectors: t.Sequence["Collector"] = (),
 ) -> t.Tuple[PrometheusConfig, t.Type[PrometheusController]]:
-    """Create the HTTP metrics middleware config and the metrics endpoint controller."""
+    """Create the HTTP metrics middleware config and the metrics endpoint controller.
+
+    `collectors` read their values when the endpoint is scraped, so any worker gives the
+    same answer. The per-worker files of prometheus_client would keep the values of a
+    member after its removal.
+    """
+    scraped = CollectorRegistry()
+    for collector in collectors:
+        scraped.register(collector)
+
+    @get()
+    async def scrape(self: PrometheusController) -> Response:
+        registry = REGISTRY
+        if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
+            registry = CollectorRegistry()
+            multiprocess.MultiProcessCollector(registry)
+        return Response(
+            generate_latest(registry) + generate_latest(scraped),
+            headers={"Content-Type": CONTENT_TYPE_LATEST},
+        )
+
     prometheus_config = PrometheusConfig(
         app_name="hyperglass",
         prefix="hyperglass_http",
@@ -229,6 +289,7 @@ def create_metrics(
             # Metrics are most useful while Redis is down, so scraping must not
             # wait on the app-wide state recovery hook, which reads Redis.
             "before_request": skip_state_recovery,
+            **({"get": scrape} if collectors else {}),
         },
     )
     return prometheus_config, controller

@@ -14,6 +14,8 @@ export default defineConfig({
     // v3 in a test file can take more than the default 5 s when every worker starts at
     // once.
     testTimeout: 15_000,
+    // A `beforeEach` that imports them, too.
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'cobertura', 'json-summary'],

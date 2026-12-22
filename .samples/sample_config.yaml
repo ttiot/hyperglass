@@ -105,6 +105,67 @@ query_limit:
   window: 60
 
 # ---------------------------------------------------------------------------
+# Portal: query other Hyperglass instances, its members
+# ---------------------------------------------------------------------------
+
+members:
+  # Accept members, and show their locations with this instance's. Default: false
+  enable: false
+  # Secret the portal and its members share, at least 16 characters. token_file
+  # reads it from a file instead.
+  token: "change-me-0123456789"
+  # token_file: "/etc/hyperglass/portal-token"
+  # auto: a member is available when it registers. manual: an administrator first
+  # approves it with `hyperglass members approve`. Default: auto
+  approval: "auto"
+  # Time between two signs of life of a member. Durations are seconds, or a number
+  # with a unit: s, m, h, d or w. Default: 30s
+  keepalive: "30s"
+  # Missed signs of life after which a member is down. Default: 3
+  down_after: 3
+  # Time a member stays down before it is removed. Default: 7d
+  remove_after: "7d"
+  # Name of the query type that asks every member for a route. null hides the search.
+  # Default: BGP Route
+  lookup: "BGP Route"
+  # Name of the query type that measures the latency between members. null hides it.
+  # Default: Ping
+  latency: "Ping"
+  # Where to send the members' arrivals, outages, returns and removals, with the same
+  # settings as logging.http. Default: none
+  # webhook:
+  #   provider: "slack"
+  #   host: "https://hooks.example.com/services/portal"
+  # SQLite file with the members. Keep it on a volume. Default: members.db in the
+  # app directory
+  database: "/etc/hyperglass/members.db"
+  # Verify the members' certificates, and a CA to trust for them. Default: true
+  verify_ssl: true
+  # ca_cert: "/etc/hyperglass/ca.pem"
+
+# On a member, the portal to register with. Default: none
+# portal:
+#   url: "https://portal.example.com"
+#   token: "change-me-0123456789"
+#   token_file: "/etc/hyperglass/portal-token"
+#   # This instance's address, as the portal reaches it.
+#   address: "https://lg.example.com"
+#   name: "ACME Paris"
+#   id: "acme-paris"
+#   description: "Paris backbone"
+#   # Shown on the portal, which then sends no query here.
+#   maintenance: "Router upgrade until 18:00"
+#   # The device to query when the portal asks every member.
+#   reference: "Paris 1"
+#   # The prefixes this network holds: the portal suggests it for their addresses.
+#   prefixes: ["192.0.2.0/24", "2001:db8::/32"]
+#   # An address of this network that answers pings.
+#   probe: "192.0.2.1"
+#   key_file: "/etc/hyperglass/portal.key"
+#   verify_ssl: true
+#   ca_cert: "/etc/hyperglass/ca.pem"
+
+# ---------------------------------------------------------------------------
 # Share snapshots (POST/GET/DELETE /api/share)
 # ---------------------------------------------------------------------------
 
@@ -330,6 +391,8 @@ messages:
   share_not_found: "This shared result does not exist or has expired."
   # A share request's expiresIn is not one of share.timeout_choices (HTTP 400).
   share_invalid_expiry: "Choose one of the offered times to keep the shared result."
+  # A portal can't send a query to a member (HTTP 503).
+  member_unavailable: "{member} is not available right now."
   # The share was stored in a snapshot version this version doesn't read (HTTP 422).
   share_unsupported: "This shared result was saved in a format this version can't show."
   # Deprecated keys, accepted with a warning but never shown. No removal release is scheduled.
@@ -596,6 +659,8 @@ web:
     # Field labels.
     query_location: "Location"
     query_type: "Query Type"
+    # Selects the locations of every group.
+    all_locations: "All locations"
     query_target: "Target"
     # Several targets, for a directive with `multiple`. {field} is query_target,
     # {number} the target's position and {target} its input's name or option label.
@@ -730,6 +795,55 @@ web:
     share_expires: "Link expires {time}"
     share_run_query: "Run this query"
     share_new_query: "New query"
+    # Portal: the page with its members, and the states of a member.
+    members_title: "Networks"
+    members_open: "{title} ({available} of {total} available)"
+    members_back: "Back"
+    members_visit: "Open its looking glass"
+    members_empty: "No network is registered yet."
+    members_error: "The networks could not be loaded. Please try again later."
+    members_locations: "Locations"
+    members_version: "Version"
+    members_last_seen: "Last seen"
+    member_up: "Available"
+    member_maintenance: "Maintenance"
+    member_degraded: "Unreachable"
+    member_down: "Down"
+    member_unavailable: "Unavailable"
+    # Portal: the search that asks every member, and the comparison of their routes.
+    lookup_title: "Which networks see this address?"
+    lookup_run: "Look up"
+    compare_title: "Comparison"
+    compare_seen: "{seen} of {total} have a route"
+    compare_status: "Status"
+    compare_route: "Route"
+    compare_default: "Default route only"
+    compare_none: "No route"
+    compare_running: "Querying"
+    compare_failed: "No result"
+    compare_other: "See the result"
+    # Portal: the network it suggests, the latency between members and their events.
+    suggest_title: "Suggested network"
+    suggest_declared: "{prefix} is declared by {member}"
+    suggest_origin: "{member} originates this route"
+    suggest_only: "Only {member} has a route"
+    suggest_specific: "{member} has the most specific route, {prefix}"
+    suggest_path: "{member} has the shortest AS path"
+    suggest_run: "Query {member} only"
+    compare_differs: "These locations disagree on: {fields}"
+    latency_title: "Latency between members"
+    latency_run: "Measure"
+    latency_from: "From"
+    latency_none: "No result"
+    events_title: "Recent events"
+    event_registered: "Registered"
+    event_down: "Down"
+    event_back: "Back"
+    event_removed: "Removed"
+    event_unreachable: "Unreachable"
+    event_reachable: "Reachable again"
+    event_maintenance: "Maintenance"
+    event_maintenance_ended: "Maintenance ended"
     # A result's Share button and its popover. Each time a visitor can keep the
     # link for (share.timeout_choices) is shown in the largest unit it is a whole
     # number of, with {count} in that unit.

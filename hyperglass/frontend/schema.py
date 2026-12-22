@@ -78,14 +78,14 @@ def _clean(value: t.Any, *, named: bool = False) -> t.Any:
 def ui_schema() -> t.Dict[str, t.Any]:
     """Return the JSON schema the UI's TypeScript types are generated from."""
     # Project
-    from hyperglass.models.ui import UIParameters
+    from hyperglass.models.ui import UIMemberList, UIParameters
     from hyperglass.models.api.response import QueryResponse
     from hyperglass.models.data.bgp_route import BGPRouteTable
     from hyperglass.models.data.traceroute import TracerouteResult
 
     # `hyperglass.json` is written with field aliases (camelCase). Query
     # responses, and the structured output in them, keep the field names.
-    config = (UIParameters,)
+    config = (UIParameters, UIMemberList)
     responses = (QueryResponse, BGPRouteTable, TracerouteResult)
     defs = _defs(config, by_alias=True)
     for name, schema in _defs(responses, by_alias=False).items():

@@ -7,6 +7,8 @@ export interface SingleOption<T extends Record<string, unknown> = Record<string,
   value: string;
   group?: string;
   tags?: string[];
+  /** It can't be chosen now. React Select reads it too. */
+  isDisabled?: boolean;
   data?: T;
 }
 
