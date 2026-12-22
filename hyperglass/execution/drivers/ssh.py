@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 from hyperglass.log import log
 from hyperglass.state import use_state
 from hyperglass.compat import BaseSSHTunnelForwarderError, open_tunnel
-from hyperglass.exceptions.public import ScrapeError
+from hyperglass.exceptions.public import AuthError, ScrapeError
+from hyperglass.models.config.credential import PasswordFileError
 
 # Local
 from ._common import Connection
@@ -36,18 +37,22 @@ class SSHConnection(Connection):
                 "skip_tunnel_checkup": False,
                 "gateway_timeout": params.request_timeout - 2,
             }
-            if proxy.credential._method == "password":
-                # Use password auth if no key is defined.
-                tunnel_kwargs["ssh_password"] = proxy.credential.password.get_secret_value()
-            else:
-                # Otherwise, use key auth.
-                tunnel_kwargs["ssh_pkey"] = proxy.credential.key.as_posix()
-                if proxy.credential._method == "encrypted_key":
-                    # If the key is encrypted, use the password field as the
-                    # private key password.
-                    tunnel_kwargs["ssh_private_key_password"] = (
-                        proxy.credential.password.get_secret_value()
-                    )
+            try:
+                if proxy.credential._method == "password":
+                    # Use password auth if no key is defined.
+                    tunnel_kwargs["ssh_password"] = proxy.credential.read_password()
+                else:
+                    # Otherwise, use key auth.
+                    tunnel_kwargs["ssh_pkey"] = proxy.credential.key.as_posix()
+                    if proxy.credential._method == "encrypted_key":
+                        # If the key is encrypted, use the password as the private key
+                        # password.
+                        tunnel_kwargs["ssh_private_key_password"] = proxy.credential.read_password()
+            except PasswordFileError as error:
+                log.bind(device=self.device.name, proxy=proxy._target).error(
+                    "Failed to read the proxy's password file"
+                )
+                raise AuthError(error=error, device=self.device) from error
             if proxy.ssh_legacy_algorithms:
                 # Only the configured credential: no SSH agent or ~/.ssh/config keys (#418).
                 tunnel_kwargs["allow_agent"] = False

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
+- A device or SSH proxy credential can read its password from a file with `credential.password_file`, instead of `password` in `devices.yaml`. Hyperglass reads the file at each connection, so a rotated password applies without a restart, and stores only the path in its Redis state. With `key`, the file holds the key's passphrase. ([#851](https://github.com/hyperglass-community/hyperglass/issues/851))
 
 ### Changed
 

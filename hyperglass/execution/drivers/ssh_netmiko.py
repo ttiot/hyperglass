@@ -28,6 +28,7 @@ from hyperglass.log import log
 from hyperglass.state import use_state
 from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.exceptions.public import AuthError, DeviceTimeout, ResponseEmpty
+from hyperglass.models.config.credential import PasswordFileError
 
 # Local
 from .ssh import SSHConnection
@@ -208,15 +209,18 @@ def auth_args(device, legacy: bool) -> t.Dict[str, t.Any]:
     (wrong passphrase, unsupported format) is reported as an authentication error.
     """
     credential = device.credential
-    if credential._method == "password":
-        # Use password auth if no key is defined.
-        args = {"password": credential.password.get_secret_value()}
-    else:
-        # Otherwise, use key auth.
-        args = {"use_keys": True, "key_file": credential.key}
-        if credential._method == "encrypted_key":
-            # If the key is encrypted, use the password field as the private key password.
-            args["passphrase"] = credential.password.get_secret_value()
+    try:
+        if credential._method == "password":
+            # Use password auth if no key is defined.
+            args = {"password": credential.read_password()}
+        else:
+            # Otherwise, use key auth.
+            args = {"use_keys": True, "key_file": credential.key}
+            if credential._method == "encrypted_key":
+                # If the key is encrypted, use the password as the private key password.
+                args["passphrase"] = credential.read_password()
+    except PasswordFileError as error:
+        raise AuthError(error=error, device=device) from error
     if legacy:
         args.update(use_keys=False, allow_agent=False)
         if "key_file" in args:

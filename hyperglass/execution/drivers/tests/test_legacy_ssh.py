@@ -184,7 +184,7 @@ async def test_device_setting_reaches_open_session(monkeypatch, legacy):
         proxy=None,
         _target="192.0.2.10",
         port=22,
-        credential=SimpleNamespace(username="lg", _method="password", password=Mock()),
+        credential=SimpleNamespace(username="lg", _method="password", read_password=Mock()),
         driver_config={},
         disable_paging=True,
         ssh_legacy_algorithms=legacy,
@@ -327,9 +327,7 @@ def _netmiko_kwargs(listener, device, legacy=True, **extra):
 
 
 def _key_device(path, method="unencrypted_key", password=None):
-    secret = Mock()
-    secret.get_secret_value.return_value = password
-    credential = SimpleNamespace(_method=method, key=path, password=secret)
+    credential = SimpleNamespace(_method=method, key=path, read_password=lambda: password)
     return SimpleNamespace(name="iosv", proxy=None, credential=credential)
 
 
